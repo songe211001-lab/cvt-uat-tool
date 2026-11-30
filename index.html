@@ -4023,6 +4023,11 @@ const resultPill = v=>`<span class="cvpill ${resultTone(v)}">${escapeHtml(v || '
 function tcTitleOf(row){
   return figmaScreenLabel(row.category, row.subCategory, row.screen) || '(시험항목 없음)';
 }
+// 목록 '수정' 칸(최종 수정자·시각). 저장할 때 찍히므로(autoSaveNow) 그때 이 칸만 다시 쓴다 (순수 함수)
+function updCellHtml(row){
+  const upd = String(row.updatedAt || '');
+  return `${row.updatedBy ? `<span class="tc-upd-by" title="최종 수정자">${escapeHtml(row.updatedBy)}</span>` : ''}<span class="tc-sub2 tc-mono" title="마지막으로 고친 시각">${escapeHtml(upd.replace('-', '/'))}</span>`;
+}
 function renderTable(){
   syncCurrentRound(); // 지금 회차(프로젝트마다 이 브라우저에 기억)
   applyReadOnly(); // 보기 권한이면 입력을 잠근다
@@ -4102,6 +4107,7 @@ function renderTable(){
     const card = document.createElement('div');
     const isSelected = selectedTcIds.has(row.tcId);
     card.className = 'tc-card' + (isSelected ? ' selected' : '');
+    card.dataset.tc = row.tcId; // 저장 뒤 '수정' 칸만 다시 쓸 때 찾는다
 
     const assigned = testersOf(row);
     // 대표 결과·진행상태(담당 테스터 값 중 가장 심각한 결과, 가장 덜 진행된 상태). N/A가 아니면 카드 테두리·테스트 내역 박스를 그 결과 색으로
@@ -4158,7 +4164,7 @@ function renderTable(){
             <option value="">미실행</option>${RESULT_OPTIONS.map(o=>`<option value="${o}" ${o===singleVal?'selected':''}>${o}</option>`).join('')}
           </select>`
       : `<span class="result-badge res-pill-ro ${resultTone(result)}" data-res="${escapeHtml(result || 'none')}" title="${assigned.length ? '담당자가 여러 명이라 테스터 탭이나 상세에서 입력해요' : '담당 테스터를 지정하면 결과를 넣을 수 있어요'}" aria-label="${escapeHtml(row.tcId)} 결과 ${escapeHtml(result || '없음')}">${escapeHtml(result || '미실행')}</span>`;
-    const nCm = cmCountOf(row._id), ball = ballOf(row), upd = String(row.updatedAt || '');
+    const nCm = cmCountOf(row._id), ball = ballOf(row);
     const chips = [nCm ? `<span class="tc-chip is-blue">댓글 ${nCm}</span>` : '', ball === 'qa' ? '<span class="tc-chip is-blue">재검수 대기</span>' : ''].join('');
     const stage = reviewStageOf(row), devOn = DEV_FIX_STAGES.includes(stage) || DEV_FIX_OPTIONS.includes(rv(row, 'devFix'));
     const envName = assigned.includes(rv(row, 'executedBy')) ? rv(row, 'executedBy') : single || assigned[0] || '';
@@ -4185,14 +4191,14 @@ function renderTable(){
         <div class="tc-c c-exec"><span class="tc-ro-text" title="결과를 넣은 테스터">${escapeHtml(rv(row, 'executedBy') || '')}</span></div>
         <div class="tc-c c-env">${env1 ? `<span class="tc-ro-text" title="${escapeHtml(env1)}">${escapeHtml(env1)}</span>` : ''}${env2 ? `<span class="tc-sub2">${escapeHtml(env2)}</span>` : ''}</div>
         <div class="tc-c c-date"><span class="tc-ro-text">${escapeHtml((rv(row, 'testDate') || '').slice(5).replace('-', '/'))}</span></div>
-        <div class="tc-c c-upd">${row.updatedBy ? `<span class="tc-upd-by" title="최종 수정자">${escapeHtml(row.updatedBy)}</span>` : ''}<span class="tc-sub2 tc-mono" title="마지막으로 고친 시각">${escapeHtml(upd.replace('-', '/'))}</span></div>
+        <div class="tc-c c-upd">${updCellHtml(row)}</div>
         <div class="tc-c c-del"><button class="icon-btn ad-btn ad-btn--ghost ad-btn--icon" data-del="${idx}" title="삭제" aria-label="${escapeHtml(row.tcId)} 삭제">✕</button></div>
       </div>
       ${isCollapsed ? `<div class="tc-card-body" style="display:none;"><div class="tc-detail"><div class="tc-detail-col">${metaRow}${fScreen}<div class="tc-field-row">${fCat}${fSub}</div>${fPre}${fProc}${fDetail}</div><div class="tc-detail-col">${fExp}</div></div>${batonHtml(row, idx)}${commentsHtml(row)}</div>`
       : `<dialog class="tc-pop" data-pop="${escapeHtml(row.tcId)}" aria-label="${escapeHtml(row.tcId)} 상세">
         <div class="tc-pop-head">
           <div class="tc-pop-hd">
-            <div class="tc-pop-crumb"><span class="tc-mono">${escapeHtml(row.tcId)}</span> · ${escapeHtml(row.screenType || '')} · ${escapeHtml([row.category, row.subCategory].filter(Boolean).join('>') || '(분류 없음)')}<span class="rv-badge" data-stage="${escapeHtml(stage)}">검수 단계 · ${escapeHtml(stage)}</span></div>
+            <div class="tc-pop-crumb"><span class="tc-mono">${escapeHtml(row.tcId)}</span> · ${escapeHtml(row.screenType || '')} · <span class="tc-crumb-cat">${escapeHtml([row.category, row.subCategory].filter(Boolean).join('>') || '(분류 없음)')}</span><span class="rv-badge" data-stage="${escapeHtml(stage)}">검수 단계 · ${escapeHtml(stage)}</span></div>
             ${popEditTc === row.tcId
               ? `<h2 class="tc-pop-name cell-edit tc-editable tc-oneline tc-scn" contenteditable="true" data-scn="1" data-idx="${idx}" data-key="screen" data-placeholder="테스트 시나리오 제목" aria-label="${escapeHtml(row.tcId)} 테스트 시나리오 제목">${escapeHtml(row.screen || '')}</h2>`
               : `<h2 class="tc-pop-name">${escapeHtml(row.screen || '') || '(제목 없음)'}</h2>`}
@@ -4233,10 +4239,13 @@ function renderTable(){
     if(['precondition','procedure','testDetail','expected','testNote'].includes(key) || key.startsWith('tn:')) el.setAttribute('aria-multiline', 'true');
     if(el.classList.contains('tc-oneline')) el.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); el.blur(); } }); // 한 줄 칸: Enter는 입력 끝
     if(el.classList.contains('tc-oneline')){
-      // 고치는 동안 같은 행의 표 칸(대분류·중분류)도 바로 바꾼다(다시 그리면 입력 중인 칸이 사라진다)
+      // 고치는 동안 같은 행의 표 칸(대분류·중분류)과 상세 머리 경로도 바로 바꾼다(다시 그리면 입력 중인 칸이 사라진다)
       el.addEventListener('input', ()=>{
-        const cell = el.closest('.tc-card').querySelector(`[data-catedit="${key}"]`); // 이 리스너가 저장 리스너보다 먼저라 입력칸 글자를 바로 쓴다
-        if(cell) cell.textContent = el.innerText.trim() || (key === 'category' ? '-' : '(중분류 없음)');
+        const card = el.closest('.tc-card'), v = el.innerText.trim(), row = tcData[+el.dataset.idx];
+        const cell = card.querySelector(key === 'category' ? '.c-cat .tc-cat' : key === 'subCategory' ? '.c-subcat .tc-sub' : null);
+        if(cell){ cell.textContent = v; cell.title = v; }
+        const crumb = card.querySelector('.tc-crumb-cat');
+        if(crumb && row){ const c = key === 'category' ? v : row.category, s = key === 'subCategory' ? v : row.subCategory; crumb.textContent = [c, s].filter(Boolean).join('>') || '(분류 없음)'; }
       });
       el.addEventListener('blur', ()=>{ const r = tcData[+el.dataset.idx]; if(r && r[key] !== r[key].trim()){ r[key] = r[key].trim(); scheduleAutoSave(); } });
     }
@@ -5491,16 +5500,19 @@ function stampRow(r, changed, now, who){ if(changed){ r.updatedAt = now; r.updat
 const editorName = ()=>safeCall(()=>(authState && authState.me && authState.me.name) || '', '') || myName();
 function refreshRowStamps(){ tcData.forEach(r=>rowStampSeen.set(r._id || r.tcId, rowStampSig(r))); }
 function stampChangedRows(){
-  const now = stampNow(), who = editorName();
+  const now = stampNow(), who = editorName(), stamped = [];
   tcData.forEach(r=>{
-    const key = r._id || r.tcId, sig = rowStampSig(r), prev = rowStampSeen.get(key);
-    stampRow(r, prev !== undefined && prev !== sig, now, who);
+    const key = r._id || r.tcId, sig = rowStampSig(r), prev = rowStampSeen.get(key), changed = prev !== undefined && prev !== sig;
+    stampRow(r, changed, now, who);
+    if(changed) stamped.push(r);
     rowStampSeen.set(key, sig);
   });
+  return stamped;
 }
 function autoSaveNow(){
   autoSaveTimer = null;
-  stampChangedRows();
+  // 찍은 수정자·시각은 목록이 이미 그려진 뒤라 그 칸만 다시 쓴다(전체를 다시 그리면 입력 중인 칸·팝업 포커스가 사라진다)
+  stampChangedRows().forEach(r=>{ const c = document.querySelector(`.tc-card[data-tc="${CSS.escape(r.tcId)}"] .c-upd`); if(c) c.innerHTML = updCellHtml(r); });
   if(SYNC_ENABLED && !syncLoaded) return; // 서버 목록을 받기 전(이 브라우저의 예전 임시저장)에는 프로젝트에 쓰지 않는다
   if(!loadedHistoryId && tcData.length) createProjectFromList(); // 새 프로젝트는 QC가 생기면 바로 프로젝트 목록에 올린다
   else saveProjectSnapshot();
