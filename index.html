@@ -2010,6 +2010,15 @@ body.in-artifact #qcGenOpenBtn{display:inline-flex !important;} /* 아티팩트:
   .rt-hist ol{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;color:var(--ink-soft);} .rt-hist time{font-family:var(--mono, monospace);color:var(--muted);}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
   @media (max-width:640px){ .rt-steps{flex-direction:column;gap:8px;} .rt-step{flex-direction:row;text-align:left;} .rt-step:not(:last-child)::after{display:none;} }
+  /* 19th: 테스트 결과·계획 개선(판단 불가·기간 지남·실제 결과일·예측 경고) */
+  .gb-gauge.is-unk{opacity:.85;} .gb-gauge.is-unk .gb-g-st{color:var(--muted);}
+  .pl-unk{font-size:12px;font-weight:700;color:var(--muted);}
+  .plan-status.is-late, .pl-st.is-late{color:var(--fatal-text);} .plan-status.is-late{background:color-mix(in srgb, var(--fatal) 12%, transparent);}
+  svg .pl-st.is-late{fill:var(--fatal-text);}
+  .pl-act{fill:var(--ink-soft);opacity:.75;}
+  .pl-fc-warn{margin:4px 0 0;font-size:12.5px;color:#8a4307;}
+  .pl-todo-h5{margin:12px 0 6px;font-size:12.5px;color:var(--muted);font-weight:700;}
+  .sum-note{font-size:11.5px;}
 </style>
 </head>
 <body class="ad-root">
@@ -5110,7 +5119,7 @@ function renderSummary(t){
   renderGateBoard(); // 현황판 맨 위: 단계 관문
   const d = new Date(), today = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
   const v = label=>t.cols[0].values[t.rows.indexOf(label)];
-  const done = tcData.filter(r=>{ const ns = assigneesOf(r); return ns.length ? ns.every(n=>testerValue(r, n, 'tr')) : !!rv(r, 'result'); }).length;
+  const allC = resultCounts(tcData), ps = progressSummary(tcData), noOwner = tcData.filter(r=>!assigneesOf(r).length).length; // 현황판 진행률과 같은 기준(전체, 담당 없는 TC 포함)
   const testers = Array.from(new Set(tcData.flatMap(testersOf)));
   const projHead = editingProject();
   document.getElementById('sumTitle').textContent = !projHead ? today : projHead.deployDate ? `배포 ${fullDate(projHead.deployDate)}` : '배포 일정 미정';
@@ -5122,8 +5131,8 @@ function renderSummary(t){
   periodsBox.innerHTML = proj ? periodFieldsHtml(proj, historyList.indexOf(proj), true) : ''; // 헤더의 기간은 보기만(고치기는 [테스트 계획] 탭)
   if(proj) bindPeriodInputs(periodsBox); // 상태 배지는 여기서도 바꾼다
   document.getElementById('sumStats').innerHTML = `${SUMMARY_RESULTS.map(l=>{ const key = l === '미실행' ? '' : l;
-      return `<button type="button" class="sum-badge" data-sumres="${key || 'NT'}" aria-pressed="${tcFilterResult === key}" title="이 결과만 보기">${resultPill(key)}<b class="num">${v(l)}</b></button>`; }).join('')}
-      <span class="sum-progress"><span class="legend">진행률</span><strong class="num">${Math.round(parseFloat(v('진행률')))}%</strong><span class="legend">${done}/${tcData.length}</span></span>`;
+      return `<button type="button" class="sum-badge" data-sumres="${key || 'NT'}" aria-pressed="${tcFilterResult === key}" title="이 결과만 보기">${resultPill(key)}<b class="num">${allC[key]}</b></button>`; }).join('')}
+      <span class="sum-progress" title="진행률 = (PASS + Fail + 보류) ÷ 대상(N/A 제외). 현황판·테스트 계획과 같은 값이에요"><span class="legend">진행률</span><strong class="num">${ps.pct}%</strong>${noOwner ? `<span class="legend sum-note">담당 없는 ${noOwner}건 포함</span>` : ''}<span class="legend">${ps.pass + ps.fail + ps.hold}/${ps.target}</span></span>`;
   renderPlan();
   applyDetailTab();
 }
@@ -6126,9 +6135,9 @@ function timelineRange(periods, deploy, today){
   return { from: isoShift(all[0], -2), to: isoShift(all[all.length - 1], 2) };
 }
 // 종료 예측: 최근 7일 실행 수로 남은 건수를 끝내는 날, 배포일과의 차이, 배포일까지 하루 필요한 건수 (순수 함수)
-function forecastFinish(remaining, done7, today, deploy){
+function forecastFinish(remaining, done7, today, deploy, activeDays){
   const days = (x, y)=>Math.round((Date.parse(y) - Date.parse(x)) / 864e5);
-  const avg = done7 / 7, daysLeft = deploy ? days(today, deploy) : null;
+  const avg = done7 / (activeDays > 0 ? activeDays : 7), daysLeft = deploy ? days(today, deploy) : null;
   const eta = remaining <= 0 ? today : avg > 0 ? isoShift(today, Math.ceil(remaining / avg)) : null;
   return { avg: Math.round(avg * 10) / 10, eta, slack: deploy && eta ? days(eta, deploy) : null, daysLeft,
     need: deploy && remaining > 0 ? (daysLeft > 0 ? Math.ceil(remaining / daysLeft) : remaining) : 0 };
@@ -6141,6 +6150,18 @@ function stageState(p, k, today){
   const per = (p.periods || {})[k] || {};
   return roundsOf(p).some(r=>roundStage(r) === k) || phaseStatus(per.from, per.to, today) === '진행 중' ? '진행 중' : '대기';
 }
+// 종료일이 지났는데 끝나지 않은 단계: 지난 날 수, 아니면 0 (순수 함수)
+function overdueDays(to, today, st){
+  if(!to || st === '종료' || st === '강행 종료' || to >= today) return 0;
+  return Math.round((Date.parse(today) - Date.parse(to)) / 864e5);
+}
+// 진행 추이 시작일: 첫 테스트 기간 시작·첫 결과일·오늘-13일 중 가장 이른 날 (순수 함수)
+function burnStart(dates, periods, today){
+  const c = [isoShift(today, -13), ...(dates || []).filter(Boolean), ...['DVT', 'CVT', 'UAT'].map(k=>((periods || {})[k] || {}).from).filter(Boolean)].sort();
+  return c[0];
+}
+// 우선순위가 하나라도 지정돼 있나: 없으면 High 기준(열린 High Fail·High 통과율)은 판단할 수 없다 (순수 함수)
+const priorityKnown = rows=>(rows || []).some(r=>PRIORITY_OPTIONS.includes(r && r.priority));
 const STAGE_STATE_CLASS = { '대기': 'is-planned', '진행 중': 'is-active', '종료': 'is-done', '강행 종료': 'is-forced' };
 const STAGE_COLOR = { DVT: '#6b6bf0', CVT: 'var(--primary)', UAT: 'var(--minor-text)' };
 const GATE_SENTENCE = { progress: ['진행률이', '% 이상'], highPass: ['High 통과율이', '% 이상'], openHighFail: ['열린 High Fail이', '건 이하'], openFail: ['열린 Fail이', '건 이하'], devUnsent: ['개발 미전달 Fail이', '건 이하'], retestWait: ['재검수 대기가', '건 이하'] };
@@ -6162,13 +6183,16 @@ function renderPlan(){
   const tx = today >= rg.from && today <= rg.to ? xOf(today) + dayW / 2 : null;
   const rowsSvg = ROUND_STAGES.map((k, i)=>{
     const y = TOP + i * RH, pr = per[k] || {}, st = stageState(p, k, today), on = k === sel, c = STAGE_COLOR[k];
-    const rds = roundsOf(p).filter(r=>roundStage(r) === k);
+    const rds = roundsOf(p).filter(r=>roundStage(r) === k), od = overdueDays(pr.to || pr.from, today, st), stTxt = od ? `${st} · 기간 지남 ${od}일` : st;
+    // 실제로 결과를 넣은 날(이 단계 회차들): 막대 아래 점, 많을수록 크게
+    const acts = {}; rds.forEach(r=>withRound(r.id, ()=>tcData.forEach(x=>{ if(effectiveResult(x)){ const dd = resultDate(x, today); if(dd && dd >= rg.from && dd <= rg.to) acts[dd] = (acts[dd] || 0) + 1; } })));
+    const actSvg = Object.entries(acts).map(([dd, n])=>`<circle class="pl-act" cx="${(xOf(dd) + dayW / 2).toFixed(1)}" cy="${y + 39}" r="${Math.min(5, 2 + Math.sqrt(n) / 2).toFixed(1)}"><title>${fullDate(dd)} 결과 ${n}건 입력</title></circle>`).join('');
     let bar;
     if(pr.from || pr.to){
       const s = pr.from || pr.to, e = pr.to || pr.from, x = xOf(s), w = Math.max(dayW, xOf(e) - x + dayW), label = `${shortDate(s)} ~ ${shortDate(e)}`;
-      bar = `<rect class="plan-tl-bar" x="${x.toFixed(1)}" y="${y + 9}" width="${w.toFixed(1)}" height="26" rx="6" style="fill:color-mix(in srgb, ${c} 16%, var(--panel));stroke:${c};stroke-width:1.5"><title>${k} ${fullDate(s)} ~ ${fullDate(e)} · ${st}</title></rect>
+      bar = `<rect class="plan-tl-bar" x="${x.toFixed(1)}" y="${y + 9}" width="${w.toFixed(1)}" height="26" rx="6" style="fill:color-mix(in srgb, ${c} 16%, var(--panel));stroke:${c};stroke-width:1.5"><title>${k} ${fullDate(s)} ~ ${fullDate(e)} · ${stTxt}</title></rect>
         <text x="${(w > 92 ? x + 8 : x + w + 6).toFixed(1)}" y="${y + 26}" font-size="12" font-weight="600" fill="var(--ink)">${label}</text>
-        <text x="${(w > 92 ? x + w + 6 : x + w + 92).toFixed(1)}" y="${y + 26}" font-size="11.5" font-weight="700" class="pl-st ${STAGE_STATE_CLASS[st]}">${st}</text>
+        <text x="${(w > 92 ? x + w + 6 : x + w + 92).toFixed(1)}" y="${y + 26}" font-size="11.5" font-weight="700" class="pl-st ${od ? 'is-late' : STAGE_STATE_CLASS[st]}">${stTxt}</text>
         ${rds.map((r, j)=>{ const rx = r.from ? xOf(r.from) + dayW / 2 : x + 10 + j * 14; return `<circle cx="${rx.toFixed(1)}" cy="${y + 9}" r="5" fill="${c}" stroke="var(--panel)" stroke-width="2"><title>${escapeHtml(roundLabel(r))}${r.from ? ' · ' + fullDate(r.from) : ''}</title></circle>`; }).join('')}`;
     } else {
       bar = `<rect x="${LBL + 4}" y="${y + 9}" width="${Math.min(160, RW * .3).toFixed(1)}" height="26" rx="6" fill="none" stroke="var(--grey-400)" stroke-dasharray="4 4"/><text x="${LBL + 14}" y="${y + 26}" font-size="12" fill="var(--muted)">기간 정하기</text>
@@ -6176,12 +6200,12 @@ function renderPlan(){
     }
     return `<g class="pl-row${on ? ' is-on' : ''}" data-plan-stage="${k}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${k} 단계 열기 · ${st}">
       <rect x="0" y="${y}" width="${W}" height="${RH}" rx="8" class="pl-row-bg"/>
-      <text x="10" y="${y + 27}" font-size="13" font-weight="800" fill="${c}">${k}</text>${bar}</g>`;
+      <text x="10" y="${y + 27}" font-size="13" font-weight="800" fill="${c}">${k}</text>${bar}${actSvg}</g>`;
   }).join('');
   const dy = TOP + RH * 3, dep = p.deployDate;
   const deploySvg = `<text x="10" y="${dy + 27}" font-size="13" font-weight="800" fill="var(--ink-soft)">배포</text>${dep ? `<g class="pl-flag"><line x1="${xOf(dep) + dayW / 2}" x2="${xOf(dep) + dayW / 2}" y1="${dy + 6}" y2="${dy + 38}" stroke="var(--fatal)" stroke-width="2"/><path d="M${xOf(dep) + dayW / 2} ${dy + 6} l14 5 l-14 5 z" fill="var(--fatal)"/><text x="${xOf(dep) + dayW / 2 + 18}" y="${dy + 20}" font-size="12" font-weight="700" fill="var(--ink)">${shortDate(dep)}</text><title>배포 ${fullDate(dep)}</title></g>` : `<text x="${LBL + 14}" y="${dy + 27}" font-size="12" fill="var(--muted)">배포일을 위에서 정해요</text>`}`;
   const timeline = `<section class="pl-card pl-timeline" aria-label="일정 타임라인">
-    <div class="pl-head"><h3>일정</h3><span class="legend">오늘 ${fullDate(today)} · 막대를 누르면 아래에서 그 단계를 열어요</span><span class="pl-deploy" data-plan="deploy"><label>배포일 <input type="date" class="ad-input plan-input" data-field="from" value="${escapeHtml(dep || '')}" aria-label="배포일"></label></span></div>
+    <div class="pl-head"><h3>일정</h3><span class="legend">오늘 ${fullDate(today)} · 막대 = 계획 기간, 아래 점 = 실제 결과를 넣은 날 · 막대를 누르면 그 단계를 열어요</span><span class="pl-deploy" data-plan="deploy"><label>배포일 <input type="date" class="ad-input plan-input" data-field="from" value="${escapeHtml(dep || '')}" aria-label="배포일"></label></span></div>
     <div class="pl-tl-scroll"><svg class="pl-tl" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="DVT·CVT·UAT 기간과 배포일 타임라인">
       ${ticks.map(d=>`<line x1="${xOf(d).toFixed(1)}" x2="${xOf(d).toFixed(1)}" y1="${TOP - 4}" y2="${H - 6}" stroke="var(--line)"/>${tx != null && Math.abs(xOf(d) + 3 - tx) < 44 ? '' : `<text x="${(xOf(d) + 3).toFixed(1)}" y="14" font-size="11" fill="var(--muted)">${shortDate(d)}</text>`}`).join('')}
       ${rowsSvg}${deploySvg}
@@ -6193,15 +6217,15 @@ function renderPlan(){
   const roles = Array.from(new Set([...TESTER_ROLES, ...String(conf.who || '').split(/[·,/\s]+/).filter(Boolean)])), whoOn = String(conf.who || '').split(/[·,/\s]+/).filter(Boolean);
   const rds = roundsOf(p).filter(r=>roundStage(r) === k);
   const gateCard = c=>{
-    const now = c.value == null ? '<span class="sub-txt">회차 없음</span>' : `<b class="num">${c.key === 'signoff' ? (c.value ? '승인됨' : '승인 전') : c.value + c.unit}</b>`;
-    const okTxt = c.ok === true ? '<span class="pl-ok">✓ 충족</span>' : c.ok === false ? '<span class="pl-bad">✕ 미달</span>' : '';
+    const now = c.value == null ? '<span class="sub-txt">회차 없음</span>' : c.unknown ? '<b class="num">–</b>' : `<b class="num">${c.key === 'signoff' ? (c.value ? '승인됨' : '승인 전') : c.value + c.unit}</b>`;
+    const okTxt = c.value != null && c.unknown ? '<span class="pl-unk" title="우선순위가 지정된 시나리오가 없어 High를 셀 수 없어요">판단 불가 · 우선순위 미지정</span>' : c.ok === true ? '<span class="pl-ok">✓ 충족</span>' : c.ok === false ? '<span class="pl-bad">✕ 미달</span>' : '';
     const text = c.key === 'signoff' ? `담당자 승인${conf.signedBy ? ` · <b>${escapeHtml(conf.signedBy)}</b>` : ''}`
       : `${GATE_SENTENCE[c.key][0]} <input type="number" class="ad-input gate-input" data-exit="${c.key}" value="${c.target}" min="0" max="${c.unit === '%' ? 100 : 9999}" aria-label="${k} ${c.label} 기준">${GATE_SENTENCE[c.key][1]}`;
     return `<li class="pl-gate${c.ok === true ? ' is-ok' : c.ok === false ? ' is-bad' : ''}" data-gate="${c.key}"><span class="pl-gate-txt">${text}</span><span class="pl-gate-now">${c.key === 'signoff' && !conf.signedBy ? `<button type="button" class="ad-btn ad-btn--sm" data-signoff="${k}">승인하기</button>` : now}${okTxt}</span></li>`;
   };
   const detail = `<section class="pl-card stage-card s-${k.toLowerCase()}" data-stage="${k}" data-plan="${k}" aria-label="${k} 단계">
     <div class="pl-stage-head">
-      <div><div class="pl-stage-title"><span class="stage-chip" style="color:${STAGE_COLOR[k]}">${k}</span><span class="plan-status ${STAGE_STATE_CLASS[st]}">${st}</span>${g.round ? `<span class="stage-verdict ${g.pass ? 'is-go' : 'is-nogo'}">${g.pass ? '종료 기준 충족' : `기준 미달 ${bad}`}</span>` : ''}</div>
+      <div><div class="pl-stage-title"><span class="stage-chip" style="color:${STAGE_COLOR[k]}">${k}</span><span class="plan-status ${STAGE_STATE_CLASS[st]}">${st}</span>${overdueDays(pr.to || pr.from, today, st) ? `<span class="plan-status is-late">기간 지남 ${overdueDays(pr.to || pr.from, today, st)}일</span>` : ''}${g.round ? `<span class="stage-verdict ${g.pass ? 'is-go' : 'is-nogo'}">${g.pass ? '종료 기준 충족' : `기준 미달 ${bad}`}</span>` : ''}</div>
       <p class="stage-purpose">${escapeHtml(conf.purpose)}</p></div>
       ${next && !nextStarted && g.round ? `<button type="button" class="ad-btn${g.pass ? ' ad-btn--primary' : ''} stage-next" data-next-stage="${next}">${g.pass ? `${next} 시작` : `사유 쓰고 ${next} 시작`}</button>` : ''}
     </div>
@@ -6215,7 +6239,7 @@ function renderPlan(){
     <div class="pl-line"><span class="pl-lab">범위</span><div class="pl-chips">${PRIORITY_OPTIONS.map(o=>`<button type="button" class="pl-chip" data-scope="${o}" aria-pressed="${(conf.scope.priority || []).includes(o)}">${o}</button>`).join('')}<span class="sub-txt">${(conf.scope.priority || []).length ? '켠 우선순위만 이 단계에서 검수' : '전체'}</span></div></div>
     <div class="pl-line pl-line-top"><span class="pl-lab">종료 기준</span><ul class="pl-gates" aria-label="${k} 종료 기준">${g.checks.map(gateCard).join('')}</ul></div>
     ${conf.forced ? `<p class="stage-forced">기준 미달로 넘어갔어요 · ${escapeHtml(conf.forced.by)} · ${escapeHtml(conf.forced.reason)}</p>` : ''}
-    <div class="pl-line pl-line-top"><span class="pl-lab">회차</span><div class="pl-chips">${rds.length ? rds.map(r=>`<span class="stage-round${r.id === currentRoundId ? ' is-on' : ''}"><button type="button" data-round-view="${escapeHtml(r.id)}" aria-pressed="${r.id === currentRoundId}" title="이 회차 보기">${escapeHtml(r.name || '회차')} · <b class="num">${withRound(r.id, ()=>progressSummary(tcData.filter(x=>inStageScope(x, conf.scope)))).pct}%</b></button>${r.id === 'base' ? '' : `<button type="button" class="pl-x" data-round-del="${escapeHtml(r.id)}" aria-label="${escapeHtml(roundLabel(r))} 삭제">✕</button>`}</span>`).join('') : '<span class="sub-txt">아직 회차가 없어요</span>'}
+    <div class="pl-line pl-line-top"><span class="pl-lab">회차</span><div class="pl-chips">${rds.length ? rds.map(r=>`<span class="stage-round${r.id === currentRoundId ? ' is-on' : ''}"><button type="button" data-round-view="${escapeHtml(r.id)}" aria-pressed="${r.id === currentRoundId}" title="이 회차 보기 · 진행률 = (PASS + Fail + 보류) ÷ 대상">${escapeHtml(roundLabel(r))} · 진행 <b class="num">${withRound(r.id, ()=>progressSummary(tcData.filter(x=>inStageScope(x, conf.scope)))).pct}%</b></button>${r.id === 'base' ? '' : `<button type="button" class="pl-x" data-round-del="${escapeHtml(r.id)}" aria-label="${escapeHtml(roundLabel(r))} 삭제">✕</button>`}</span>`).join('') : '<span class="sub-txt">아직 회차가 없어요</span>'}
       <details class="pl-add"><summary class="pl-chip">+ 회차 추가</summary><div class="pl-add-form">
         <select class="ad-select" id="roundAddStage" aria-label="새 회차 단계">${ROUND_STAGES.map(x=>`<option${x === k ? ' selected' : ''}>${x}</option>`).join('')}</select>
         <input type="text" class="ad-input" id="roundAddName" maxlength="30" placeholder="${roundsOf(p).length + 1}차" aria-label="새 회차 이름">
@@ -6226,17 +6250,25 @@ function renderPlan(){
   </section>`;
   // C. 일정 예측 · 다음 할 일(지금 회차의 단계 기준)
   const ps = progressSummary(tcData), remaining = Math.max(0, ps.target - (ps.pass + ps.fail + ps.hold));
-  const done7 = tcData.filter(r=>effectiveResult(r) && rv(r, 'testDate') && rv(r, 'testDate') > isoShift(today, -7) && rv(r, 'testDate') <= today).length;
-  const fc = forecastFinish(remaining, done7, today, dep);
+  const in7 = tcData.filter(r=>effectiveResult(r) && rv(r, 'testDate') && rv(r, 'testDate') > isoShift(today, -7) && rv(r, 'testDate') <= today);
+  const done7 = in7.length, active7 = new Set(in7.map(r=>rv(r, 'testDate'))).size; // 결과를 넣은 날 수
+  const fc = forecastFinish(remaining, done7, today, dep, active7), fcLow = active7 < 2;
   const forecast = `<section class="pl-card pl-fc" aria-label="종료 예측"><h4>종료 예측</h4>${remaining === 0 ? '<p class="pl-big is-ok">모두 실행했어요</p>'
     : !done7 ? '<p class="sub-txt">최근 7일 실행 기록이 없어 예측할 수 없어요. 결과를 넣으면 예측해요.</p>'
-    : `<p class="pl-big">${shortDate(fc.eta)} <small>예상 종료</small></p><p class="pl-fc-sub">남은 ${remaining}건 · 최근 7일 하루 평균 ${fc.avg}건</p>
+    : `<p class="pl-big">${shortDate(fc.eta)} <small>예상 종료</small></p><p class="pl-fc-sub">남은 ${remaining}건 · 결과를 넣은 날 하루 평균 ${fc.avg}건 (최근 7일 중 ${active7}일)</p>${fcLow ? '<p class="pl-fc-warn">결과를 넣은 날이 하루뿐이라 예측이 부정확해요. 며칠 더 쌓이면 정확해져요.</p>' : ''}
       ${dep ? `<p class="pl-fc-cmp ${fc.slack >= 0 ? 'is-ok' : 'is-bad'}">${fc.slack >= 0 ? `배포까지 여유 ${fc.slack}일` : `배포보다 ${-fc.slack}일 늦음`}</p><p class="pl-fc-sub">배포일(${shortDate(dep)})까지 하루 ${fc.need}건 필요</p>` : '<p class="pl-fc-sub">배포일을 정하면 여유를 비교해요.</p>'}`}</section>`;
   const cg = stageGate(p, curStage, tcData), todos = cg.checks.filter(c=>c.ok === false).map(c=>{
     const n = c.value, map = { progress: ['미실행 시나리오 실행하기', ''], highPass: ['High Fail 닫기', 'FAIL'], openHighFail: [`열린 High Fail ${n}건 닫기`, 'FAIL'], openFail: [`열린 Fail ${n}건 닫기`, 'FAIL'], devUnsent: [`Fail ${n}건 개발에게 넘기기`, 'FAIL'], retestWait: [`재검수 대기 ${n}건 확인하기`, null], signoff: ['담당자 승인 받기', null] }[c.key] || [c.label, null];
     return map[1] == null ? `<li><span>${escapeHtml(map[0])}</span></li>` : `<li><button type="button" class="pl-todo" data-todo-res="${map[1]}">${escapeHtml(map[0])} <span aria-hidden="true">→</span> <u>목록에서 보기</u></button></li>`;
   });
-  const todo = `<section class="pl-card pl-todo-card" aria-label="다음 할 일"><h4>다음 할 일 <small>${curStage} 종료 기준</small></h4>${!cg.round ? '<p class="sub-txt">이 단계에 회차가 없어요.</p>' : todos.length ? `<ul class="pl-todos">${todos.join('')}</ul>` : '<p class="pl-big is-ok">종료 기준을 모두 채웠어요</p>'}</section>`;
+  const curOd = overdueDays((per[curStage] || {}).to || (per[curStage] || {}).from, today, stageState(p, curStage, today));
+  const noOwner = tcData.filter(r=>!assigneesOf(r).length).length, noPri = tcData.filter(r=>!PRIORITY_OPTIONS.includes(r.priority)).length, canAdmin = safeCall(()=>isAdminUser(), false) || !SYNC_CONFIGURED;
+  const extras = [
+    curOd ? `<li><button type="button" class="pl-todo" data-plan-goto="${curStage}">${curStage} 기간이 ${curOd}일 지났어요. 종료일을 고치거나 다음 단계를 시작해요 <span aria-hidden="true">→</span> <u>단계 열기</u></button></li>` : '',
+    noOwner ? (canAdmin ? `<li><button type="button" class="pl-todo" data-goto-assign>담당 없는 시나리오 ${noOwner}건 지정하기 <span aria-hidden="true">→</span> <u>담당 지정</u></button></li>` : `<li><span>담당 없는 시나리오 ${noOwner}건 (관리자에게 지정 요청)</span></li>`) : '',
+    noPri ? `<li><span>우선순위 미지정 ${noPri}건 · High 기준을 판단하려면 목록에서 우선순위를 넣어요</span></li>` : ''
+  ].filter(Boolean);
+  const todo = `<section class="pl-card pl-todo-card" aria-label="다음 할 일"><h4>다음 할 일 <small>${curStage} 종료 기준</small></h4>${!cg.round ? '<p class="sub-txt">이 단계에 회차가 없어요.</p>' : todos.length ? `<ul class="pl-todos">${todos.join('')}</ul>` : '<p class="pl-big is-ok">종료 기준을 모두 채웠어요</p>'}${extras.length ? `<h5 class="pl-todo-h5">함께 챙길 것</h5><ul class="pl-todos">${extras.join('')}</ul>` : ''}</section>`;
   box.innerHTML = `<div class="pl-wrap">${timeline}<div class="pl-cols">${detail}<div class="pl-side">${forecast}${todo}</div></div></div>`;
   // 묶기
   box.querySelectorAll('[data-plan] .plan-input[data-field]').forEach(inp=>inp.addEventListener('change', ()=>savePlanField(idx, inp.closest('[data-plan]').dataset.plan, inp.dataset.field, inp.value)));
@@ -6261,6 +6293,8 @@ function renderPlan(){
   if(nx) nx.addEventListener('click', ()=>startNextStage(idx, k, nx.dataset.nextStage));
   bindRounds(box, p);
   box.querySelectorAll('[data-todo-res]').forEach(b=>b.addEventListener('click', ()=>{ tcFilterResult = b.dataset.todoRes; setDetailTab('list'); renderTable(); }));
+  box.querySelectorAll('[data-plan-goto]').forEach(b=>b.addEventListener('click', ()=>{ selectPlanStage(b.dataset.planGoto); const c = document.querySelector('#tcPlanCard .stage-card'); if(c) c.scrollIntoView({ block: 'start' }); }));
+  box.querySelectorAll('[data-goto-assign]').forEach(b=>b.addEventListener('click', ()=>goRoute({ view: 'admin', page: 'assign' })));
   if(keep){ const f = box.querySelector(`[data-plan="${keep[0]}"] [data-field="${keep[1]}"]`); if(f) f.focus(); }
 }
 /* 회차: 프로젝트 data.rounds = [{id, stage, name, from, to}]. 'base' = 처음부터 쓰던 칸(접두어 없는 칸)으로, 목록에 없어도 첫 회차로 있다.
@@ -6340,9 +6374,10 @@ function stageGate(p, k, rows){
     retestWait: scoped.filter(r=>withRound(last.id, ()=>reviewStageOf(r)) === '재검수 대기').length,
     signoff: conf.signedBy ? 1 : 0
   };
+  const priUnknown = !priorityKnown(scoped);
   const checks = targets.map(([key, target])=>{
     const [label, unit, op] = GATE_LABEL[key], v = value[key];
-    return { key, label, unit, op, target: +target, value: v, ok: key === 'signoff' ? v === 1 : op === '≥' ? v >= +target : v <= +target };
+    return { key, label, unit, op, target: +target, value: v, ok: key === 'signoff' ? v === 1 : op === '≥' ? v >= +target : v <= +target, unknown: priUnknown && (key === 'openHighFail' || key === 'highPass') };
   });
   return { conf, round: last, checks, pass: checks.length > 0 && checks.every(c=>c.ok) };
 }
@@ -6465,6 +6500,7 @@ function renderGateBoard(){
   </section>`;
   // J. 관문 게이지(Go/No-Go)
   const gauge = c=>{
+    if(c.unknown) return `<div class="gb-gauge is-unk" title="우선순위가 지정된 시나리오가 없어 High를 셀 수 없어요">${bdDonut(0, 'var(--grey-400)', '–', 76)}<span class="gb-g-name">${c.label}</span><span class="gb-g-st">판단 불가</span><span class="gb-g-tgt">우선순위 미지정</span></div>`;
     const pct = c.unit === '%' ? Math.min(100, c.value) : c.key === 'signoff' ? (c.value ? 100 : 0) : (c.value <= c.target ? 100 : Math.max(6, Math.round(c.target / Math.max(1, c.value) * 100)));
     const filter = c.key === 'progress' ? 'NT' : (c.key === 'openFail' || c.key === 'openHighFail' || c.key === 'devUnsent') ? 'FAIL' : '';
     const val = c.key === 'signoff' ? (c.value ? '승인' : '승인 전') : `${c.value}${c.unit}`;
@@ -6472,7 +6508,7 @@ function renderGateBoard(){
     const inner = `${bdDonut(pct, c.ok === true ? 'var(--pass)' : c.ok === false ? 'var(--fatal)' : 'var(--grey-400)', val, 76)}<span class="gb-g-name">${c.label}</span>${st}<span class="gb-g-tgt">${c.key === 'signoff' ? '' : `기준 ${c.op} ${c.target}${c.unit}`}</span>`;
     return filter && !c.ok ? `<button type="button" class="gb-gauge is-bad" data-gb-filter="${filter}" title="해당 시나리오만 목록에서 보기">${inner}</button>` : `<div class="gb-gauge${c.ok ? ' is-ok' : c.ok === false ? ' is-bad' : ''}">${inner}</div>`;
   };
-  const gates = bdCard(8, `<span class="gb-stage s-${s.stage.toLowerCase()}">${s.stage}</span> 종료 관문`, `<span class="gb-verdict ${g.pass ? 'is-go' : 'is-nogo'}" role="status">${g.pass ? 'Go · 종료 기준 충족' : `No-Go · ${bad.length}개 미달`}</span> ${dday != null && dday < 0 && stageOf(p) !== '완료' ? `<span class="gb-late">배포일 ${-dday}일 지남</span> ` : ''}${escapeHtml(s.round.name || '')} · ${(g.conf.scope.priority || []).length ? `범위 ${g.conf.scope.priority.join('·')}` : '범위 전체'} · 기준은 [테스트 계획]에서 바꿔요`,
+  const gates = bdCard(8, `<span class="gb-stage s-${s.stage.toLowerCase()}">${s.stage}</span> 종료 관문`, `<span class="gb-verdict ${g.pass ? 'is-go' : 'is-nogo'}" role="status">${g.pass ? 'Go · 종료 기준 충족' : `No-Go · ${bad.length}개 미달`}</span> ${dday != null && dday < 0 && stageOf(p) !== '완료' ? `<span class="gb-late">배포일 ${-dday}일 지남</span> ` : ''}${escapeHtml(roundLabel(s.round))} · ${(g.conf.scope.priority || []).length ? `범위 ${g.conf.scope.priority.join('·')}` : '범위 전체'} · 기준은 [테스트 계획]에서 바꿔요`,
     `<div class="gb-gauges">${g.checks.map(gauge).join('')}</div>`);
   // B. 결과 분포(전체·FO·BO)
   const typeRow = (lab, list, type)=>`<div class="bd-row"><span class="bd-rl">${lab}</span>${bdStack(resultCounts(list), lab, k=>`data-bd-res="${k}"${type ? ` data-bd-type="${type}"` : ''}`)}<em>${list.length}</em></div>`;
@@ -6480,17 +6516,21 @@ function renderGateBoard(){
   // C. 진행 추이(번업): 누적 실행 + 전체 기준선 + 배포일까지 목표선
   const dates = rows.map(r=>effectiveResult(r) && resultDate(r, today)).filter(Boolean).sort();
   const guessed = rows.filter(r=>effectiveResult(r) && !rv(r, 'testDate') && resultDate(r, today)).length; // 최종 수정일로 센 행
-  const from = dates[0] && dates[0] < isoShift(today, -13) ? dates[0] : isoShift(today, -13);
+  const from = burnStart(dates, p.periods, today);
   const to = p.deployDate && p.deployDate > today ? p.deployDate : today;
   const gridW = box.clientWidth || 1100, W = Math.max(320, Math.round(gridW >= 1100 ? (gridW - 12) * 8 / 12 - 34 : gridW - 34)); // 카드 실제 폭으로 그려 글자가 커지지 않게
   const ser = burnSeries(rows, from, to), H = 190, L = 34, R = 16, T = 14, B = 26, n = ser.length;
   const X = i=>L + (n > 1 ? i * (W - L - R) / (n - 1) : 0), Y = v=>T + (H - T - B) * (1 - v / Math.max(1, ps.target));
+  const iOf = d=>Math.round((Date.parse(d) - Date.parse(from)) / 864e5);
+  const bands = ['DVT', 'CVT', 'UAT'].map(k=>{ const pr = (p.periods || {})[k] || {}, s0 = pr.from || pr.to, e0 = pr.to || pr.from; if(!s0 || e0 < from || s0 > to) return '';
+    const a = Math.max(0, iOf(s0 < from ? from : s0)), b = Math.min(n - 1, iOf(e0 > to ? to : e0)), x0 = X(a) - (n > 1 ? (W - L - R) / (n - 1) / 2 : 0), x1 = X(b) + (n > 1 ? (W - L - R) / (n - 1) / 2 : 0);
+    return `<rect x="${x0.toFixed(1)}" y="${T}" width="${Math.max(2, x1 - x0).toFixed(1)}" height="${H - T - B}" fill="${STAGE_COLOR[k]}" opacity=".09"><title>${k} 계획 ${fullDate(s0)} ~ ${fullDate(e0)}</title></rect><text x="${(x0 + 3).toFixed(1)}" y="${T + 11}" font-size="10.5" font-weight="700" fill="${STAGE_COLOR[k]}">${k}</text>`; }).join('');
   const iToday = ser.findIndex(x=>x.date === today), upto = iToday < 0 ? ser : ser.slice(0, iToday + 1);
   const line = upto.map((x, i)=>`${X(i).toFixed(1)},${Y(x.n).toFixed(1)}`).join(' ');
   const ticks = [0, Math.round(ps.target / 2), ps.target].filter((v, i, a)=>a.indexOf(v) === i);
   const lastPt = upto[upto.length - 1];
-  const burn = bdCard(8, '진행 추이', `누적 실행 · 점선은 배포일까지 목표${guessed ? ` · 테스트 일자 없는 ${guessed}건은 최종 수정일로` : ''}`, !dates.length ? bdEmpty('결과를 넣은 날짜가 없어요. 테스트 일자를 넣거나 결과를 다시 넣으면 날짜별로 쌓여요.') : `<svg class="bd-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="진행 추이: ${escapeHtml(shortDate(from))}부터 오늘까지 누적 ${lastPt ? lastPt.n : 0}건 실행, 전체 ${ps.target}건">
-      ${ticks.map(v=>`<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`).join('')}
+  const burn = bdCard(8, '진행 추이', `누적 실행 · 색 띠는 계획 기간 · 점선은 배포일까지 목표${guessed ? ` · 테스트 일자 없는 ${guessed}건은 최종 수정일로` : ''}`, !dates.length ? bdEmpty('결과를 넣은 날짜가 없어요. 테스트 일자를 넣거나 결과를 다시 넣으면 날짜별로 쌓여요.') : `<svg class="bd-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="진행 추이: ${escapeHtml(shortDate(from))}부터 오늘까지 누적 ${lastPt ? lastPt.n : 0}건 실행, 전체 ${ps.target}건">
+      ${bands}${ticks.map(v=>`<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`).join('')}
       <line x1="${X(0)}" y1="${Y(0)}" x2="${X(n - 1)}" y2="${Y(ps.target)}" stroke="var(--grey-400)" stroke-width="1.5" stroke-dasharray="3 4"/>
       ${iToday >= 0 && iToday < n - 1 ? `<line x1="${X(iToday)}" x2="${X(iToday)}" y1="${T}" y2="${H - B}" stroke="var(--line)" stroke-dasharray="2 3"/><text x="${X(iToday)}" y="${T - 2}" text-anchor="middle" font-size="10.5" fill="var(--muted)">오늘</text>` : ''}
       <polyline points="${line}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -6528,7 +6568,7 @@ function renderGateBoard(){
   // I. 회차 비교(회차가 2개 이상일 때)
   const rds = roundsOf(p);
   const rounds = rds.length < 2 ? '' : bdCard(4, '회차 비교', '회차별 결과 · PASS율', rds.map(r=>{ const c = withRound(r.id, ()=>resultCounts(rows)), tot = BOARD_RES.reduce((a, k)=>a + c[k], 0) - c['N/A'];
-    return `<div class="bd-row"><span class="bd-rl" title="${escapeHtml(roundLabel(r))}">${escapeHtml(r.name || roundLabel(r))}</span>${bdStack(c, roundLabel(r))}<em>${tot ? Math.round(c.PASS / tot * 100) : 0}%</em></div>`; }).join(''));
+    return `<div class="bd-row"><span class="bd-rl" title="${escapeHtml(roundLabel(r))}">${escapeHtml(roundLabel(r))}</span>${bdStack(c, roundLabel(r))}<em>${tot ? Math.round(c.PASS / tot * 100) : 0}%</em></div>`; }).join(''));
   box.innerHTML = `<div class="bd-grid">${kpi}${gates}${dist}${burn}${daily}${ppl}${flowCard}${catCard}${pri}${fill}${rounds}</div>`;
   // 누르면 목록으로: 결과·화면유형·테스터·검색
   const toList = f=>{ f(); setDetailTab('list'); renderTable(); const l = document.getElementById('dpanel-list'); if(l) l.scrollIntoView({ block: 'start' }); };
@@ -6539,7 +6579,10 @@ function renderGateBoard(){
   box.querySelectorAll('[data-gb-tc]').forEach(b=>b.addEventListener('click', ()=>{
     const row = tcData.find(r=>r.tcId === b.dataset.gbTc);
     if(!row) return;
-    tcFilterResult = 'ALL'; expandedTcRows.clear(); expandedTcRows.add(row.tcId); setDetailTab('list'); renderTable();
+    tcFilterResult = 'ALL'; tcFilterType = 'ALL'; tcMyTurn = false;
+    const ns = testersOf(row); if(tcFilterTester !== 'ALL' && !ns.includes(tcFilterTester)) tcFilterTester = ns[0] || 'ALL'; // 담당 없는 TC는 테스터 탭에 안 보이므로 전체로
+    if(tcSearchQuery){ tcSearchQuery = ''; const q = document.getElementById('tcListSearch'); if(q) q.value = ''; }
+    expandedTcRows.clear(); expandedTcRows.add(row.tcId); setDetailTab('list'); renderTable();
   }));
 }
 async function saveStage(idx, k, patch){
