@@ -1963,6 +1963,53 @@ body.in-artifact #qcGenOpenBtn{display:inline-flex !important;} /* 아티팩트:
   .ta-dup{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--grey-100);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;}
   #tcAddBtn{white-space:nowrap;}
   @media (max-width:640px){ .ta-table th:nth-child(2), .ta-table td:nth-child(2){display:none;} }
+  /* 17th: 캡처 이미지 첨부(작성란·댓글 공용) · 크게 보기 · 개발 처리 · 팝업 위 토스트 */
+  .undo-toast{inset:auto;top:16px;left:50%;right:auto;bottom:auto;margin:0;border:0;overflow:visible;}
+  .att-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .att-th{position:relative;width:88px;height:66px;border:1px solid var(--line);border-radius:8px;background:var(--grey-100);overflow:hidden;flex:none;}
+  .att-open{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in;}
+  .att-open img{display:block;width:100%;height:100%;object-fit:cover;}
+  .att-open:focus-visible{outline:2px solid var(--primary-dark);outline-offset:-2px;}
+  .att-del{position:absolute;top:3px;right:3px;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:22px;cursor:pointer;}
+  .att-del:hover, .att-del:focus-visible{background:rgba(0,0,0,.85);outline:none;}
+  .att-th.is-missing::after{content:'이미지 없음';position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;color:var(--muted);}
+  .att-th.is-busy{display:grid;place-items:center;}
+  .att-spin{width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:attspin .8s linear infinite;}
+  @keyframes attspin{to{transform:rotate(360deg);}}
+  @media (prefers-reduced-motion:reduce){ .att-spin{animation:none;} }
+  [data-att-drop]{position:relative;}
+  .att-drop-hint{display:none;}
+  [data-att-drop].is-drop{outline:2px dashed var(--primary);outline-offset:2px;border-radius:8px;}
+  [data-att-drop].is-drop .att-drop-hint{display:grid;place-items:center;position:absolute;inset:0;z-index:2;border-radius:8px;background:color-mix(in srgb, var(--panel) 85%, transparent);color:var(--primary-dark);font-weight:700;font-size:14px;pointer-events:none;}
+  dialog.att-viewer{max-width:min(96vw, 1400px);max-height:94vh;padding:12px;border:0;border-radius:12px;background:var(--panel);box-shadow:0 20px 60px rgba(0,0,0,.35);}
+  dialog.att-viewer::backdrop{background:rgba(0,0,0,.7);}
+  dialog.att-viewer img{display:block;max-width:100%;max-height:calc(94vh - 72px);margin:0 auto;object-fit:contain;}
+  .att-viewer-close{display:block;margin:0 0 8px auto;}
+  .cm-form{flex-wrap:wrap;}
+  .cm-form .cm-input{flex:1 1 220px;}
+  .cm-btns{display:flex;gap:6px;}
+  .cm-pending:empty{display:none;}
+  .cm-pending .att-strip{margin-top:6px;}
+  .cm-item .att-strip{margin-top:6px;}
+  .baton-fields input[type=date].ad-input{min-width:150px;}
+  @media (max-width:640px){ .baton-fields label{flex:1 1 100%;justify-content:space-between;} .baton-fields .ad-select, .baton-fields .ad-input{flex:1;min-width:0;} .att-th{width:72px;height:56px;} }
+  /* 18th: 재검수 진행 상황(상세 오른쪽 맨 위) */
+  .retest{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel);}
+  .rt-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:14px;}
+  .rt-round{padding:2px 8px;border-radius:999px;background:#fff1e6;color:#8a4307;font-size:12px;font-weight:700;}
+  .rt-steps{display:flex;gap:0;margin:0;padding:0;list-style:none;}
+  .rt-step{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);text-align:center;}
+  .rt-step:not(:last-child)::after{content:'';position:absolute;top:12px;left:calc(50% + 14px);right:calc(-50% + 14px);height:2px;background:var(--line);}
+  .rt-step.is-done:not(:last-child)::after{background:var(--pass-text, #1a7f37);}
+  .rt-dot{display:grid;place-items:center;width:24px;height:24px;border:2px solid var(--line);border-radius:50%;background:var(--panel);font-size:12px;font-weight:700;}
+  .rt-step.is-done{color:var(--ink-soft);} .rt-step.is-done .rt-dot{border-color:var(--pass-text, #1a7f37);background:var(--pass-text, #1a7f37);color:#fff;}
+  .rt-step.is-on{color:var(--ink);font-weight:700;} .rt-step.is-on .rt-dot{border-color:var(--primary);background:var(--primary);color:#fff;box-shadow:0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);}
+  .rt-now{margin:10px 0 0;font-size:13.5px;color:var(--ink);} .rt-now .legend{margin-right:4px;}
+  .rt-todo{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:color-mix(in srgb, var(--primary) 10%, transparent);color:var(--primary-dark);font-size:13px;font-weight:600;}
+  .rt-hist{margin-top:8px;font-size:12.5px;} .rt-hist summary{cursor:pointer;color:var(--primary-dark);font-weight:600;}
+  .rt-hist ol{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;color:var(--ink-soft);} .rt-hist time{font-family:var(--mono, monospace);color:var(--muted);}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+  @media (max-width:640px){ .rt-steps{flex-direction:column;gap:8px;} .rt-step{flex-direction:row;text-align:left;} .rt-step:not(:last-child)::after{display:none;} }
 </style>
 </head>
 <body class="ad-root">
@@ -2163,7 +2210,7 @@ body.in-artifact #qcGenOpenBtn{display:inline-flex !important;} /* 아티팩트:
     </div>
   </div>
 
-  <div class="undo-toast ad-toast" id="undoToast" role="status" aria-live="polite"></div>
+  <div class="undo-toast ad-toast" id="undoToast" role="status" aria-live="polite" popover="manual"></div>
   <button type="button" class="gen-progress" id="genProgress" hidden title="눌러서 생성 창 열기"><span class="spinner" aria-hidden="true"></span><span class="gen-progress-text" role="status" aria-live="polite">생성 중…</span></button>
 
   <!-- QC 생성: 워크보드 "업무 등록" 모달과 같은 구조(머리 = 제목 + 닫기, 본문 = 2열 칸, 아래 = 오른쪽 버튼 묶음) -->
@@ -2450,7 +2497,7 @@ const SCREEN_TYPE_OPTIONS = ['FO','BO'];
 const STATUS_OPTIONS = ['완료','테스트불가','작성중','개발 검토']; // 고르는 순서(화면·통계 표)
 const STATUS_PROGRESS = ['작성중','개발 검토','테스트불가','완료']; // 진행 순서: 대표 진행상태는 가장 앞쪽(덜 진행된) 값
 // 검수 정보(표 열): 우선순위·검수 단계·개발 수정·테스터·테스트 환경·테스트 일자·최종 수정. 행 data의 새 키에 두고, 없으면 기본값으로 읽는다
-const META_KEYS = ['priority', 'reviewStage', 'devFix', 'executedBy', 'testEnv', 'testDate', 'updatedAt', 'updatedBy', 'ball', 'ballAt', 'devOwner', 'jira', 'tplat', 'tdev', 'tos', 'tbr', 'tbuild']; // ball~jira: 바통(공) 넘기기
+const META_KEYS = ['priority', 'reviewStage', 'devFix', 'executedBy', 'testEnv', 'testDate', 'updatedAt', 'updatedBy', 'ball', 'ballAt', 'devOwner', 'jira', 'devFixDate', 'testImgs', 'tplat', 'tdev', 'tos', 'tbr', 'tbuild']; // ball~jira: 바통(공) 넘기기
 const PRIORITY_OPTIONS = ['High', 'Mid', 'Low'];
 const REVIEW_STAGES = ['검수 대기', '수정 접수', '수정 진행', '재검수 대기', '완료', '검수 보류', '검수 제외'];
 const DEV_FIX_OPTIONS = ['미확인', '검토', '수정중', '수정 완료', '미해결', '버그 아님'];
@@ -2479,6 +2526,31 @@ function moveBall(row, to, at = new Date().toISOString()){
   else if(to === 'closed') row[rk('reviewStage')] = '완료';
   return row;
 }
+// 개발 수정 여부를 고르면: 완료 계열(수정 완료·버그 아님)이고 수정일이 비어 있으면 오늘로 채운다 (순수 함수)
+const DEV_FIX_DONE = ['수정 완료', '버그 아님'];
+function setDevFix(row, v, today){
+  row[rk('devFix')] = v;
+  if(DEV_FIX_DONE.includes(v) && !rv(row, 'devFixDate')) row[rk('devFixDate')] = today || isoDate();
+  return row;
+}
+// 재검수 진행 단계: 결함 등록 → 개발 수정 → 재검수 → 완료 (순수 함수)
+// 공(ball)이 돌면 그 위치로, 공을 쓰지 않으면(로그인 없이) 개발 수정 여부로 판단한다. toDev = 개발에게 넘긴 횟수(전달 기록) → 2번 이상이면 재검수 회차
+// 결함 이력(공·개발 수정 값·전달 기록)이 하나도 없으면 숨긴다(PASS·N/A·미실행)
+const RETEST_STEPS = ['결함 등록', '개발 수정', '재검수', '완료'];
+function retestStage(res, ball, devFix, toDev){
+  const defect = FAIL_RESULTS.includes(res) || res === '보류', hist = !!ball || !!devFix || toDev > 0;
+  if(!defect && !hist) return { show: false, cur: -1, round: 0 };
+  let cur;
+  if(ball === 'closed' || (!defect && res)) cur = 3;
+  else if(ball === 'qa') cur = 2;
+  else if(ball === 'dev') cur = 1;
+  else if(['수정 완료', '버그 아님'].includes(devFix)) cur = 2;
+  else if(['검토', '수정중'].includes(devFix)) cur = 1;
+  else cur = 0;
+  return { show: true, cur, round: Math.max(1, toDev || 0) };
+}
+// 상세의 '개발 처리' 칸은 결과가 Fail·보류일 때만 보인다 (순수 함수)
+const devAreaOn = res=>FAIL_RESULTS.includes(res) || res === '보류';
 function applyResultMeta(row, name){
   const res = effectiveResult(row);
   row[rk('reviewStage')] = reviewStageForResult(res);
@@ -2517,11 +2589,11 @@ function toExportRow(row){
 /* 테스터별 결과·작성 상태·테스트 내역: 행의 최상위 칸 'tr:이름'(결과)·'ts:이름'(작성 상태)·'tn:이름'(테스트 내역).
    테스터마다 칸이 따로라, 두 테스터가 같은 테스트 시나리오에 동시에 적어도 동기화(칸 단위 patch)에서 둘 다 남는다.
    담당자에서 빠진 테스터의 칸은 지우지 않고 화면·대표 값에서만 뺀다. */
-const TESTER_KEY_RE = /^(t[rns]|tplat|tdev|tos|tbr|tbuild|rr):/; // 'rr:회차ID:칸' = 다른 회차의 칸(아래 rk)
+const TESTER_KEY_RE = /^(t[rnsi]|tplat|tdev|tos|tbr|tbuild|rr):/; // 'rr:회차ID:칸' = 다른 회차의 칸(아래 rk)
 // 회차: 지금 보는 회차의 칸 이름. 기본 회차('base')는 예전 그대로의 칸, 다른 회차는 'rr:회차ID:칸'.
 // 회차마다 따로인 칸: 결과·작성 상태·비고(행·테스터별), 검수 단계·개발 수정·테스터·테스트 일자·테스트 환경. 시나리오 내용·우선순위·담당 테스터는 모든 회차가 같이 쓴다
 let currentRoundId = 'base';
-const ROUND_KEY_RE = /^(t[rns]:|tplat:|tdev:|tos:|tbr:|tbuild:|result$|status$|testNote$|reviewStage$|devFix$|executedBy$|testDate$|testEnv$|ball$|ballAt$|tplat$|tdev$|tos$|tbr$|tbuild$)/;
+const ROUND_KEY_RE = /^(t[rnsi]:|tplat:|tdev:|tos:|tbr:|tbuild:|result$|status$|testNote$|testImgs$|reviewStage$|devFix$|devFixDate$|executedBy$|testDate$|testEnv$|ball$|ballAt$|tplat$|tdev$|tos$|tbr$|tbuild$)/;
 // 테스트 정보: 환경(PC·MW) + 기기·OS/버전·브라우저/버전. 테스터별(·회차별) 칸 'tdev:이름', 담당자가 없으면 행 칸 'tdev'.
 // 앱 빌드 번호(tbuild)는 화면에서 뺐지만 예전 값은 남겨 두고 표시에 쓴다
 const TENV_FIELDS = [['tdev', '테스트 기기'], ['tos', 'OS / 버전'], ['tbr', '브라우저 / 앱 버전'], ['tbuild', '앱 빌드 번호']];
@@ -2628,6 +2700,7 @@ function showUndoToast(message, onUndo){
     onUndo();
     hideUndoToast();
   });
+  try{ if(el.matches(':popover-open')) el.hidePopover(); el.showPopover(); }catch(e){ /* popover를 못 쓰는 브라우저: 그대로 */ } // 열린 상세 팝업(모달)보다 위에
   el.classList.add('show');
   undoToastTimer = setTimeout(hideUndoToast, 8000);
 }
@@ -2881,6 +2954,7 @@ function showInfoToast(message){
   clearTimeout(undoToastTimer);
   const el = document.getElementById('undoToast');
   el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+  try{ if(el.matches(':popover-open')) el.hidePopover(); el.showPopover(); }catch(e){ /* popover를 못 쓰는 브라우저: 그대로 */ } // 열린 상세 팝업(모달)보다 위에
   el.classList.add('show');
   undoToastTimer = setTimeout(hideUndoToast, 8000);
 }
@@ -4361,7 +4435,8 @@ function renderTable(){
     if(popShownTc === pop.dataset.pop) pop.classList.add('no-anim'); // 받은 변경·저장으로 다시 그릴 때는 밀려 나오는 동작을 반복하지 않는다
     else { const r0 = tcData.find(r=>r.tcId === pop.dataset.pop); popResultSnap = r0 ? snapResult(r0) : null; popTesterPick = ''; } // 처음 열 때: 되돌리기 기준
     popShownTc = pop.dataset.pop;
-    if(!pop.open){ try{ pop.showModal(); }catch(e){ pop.setAttribute('open', ''); } } // 다시 열 때 포커스는 '닫기'(autofocus)로: 수정 중 제목칸에 포커스가 가면 팀원 변경 반영이 계속 미뤄진다
+    // 확인창·이미지 크게 보기 같은 다른 모달이 떠 있으면 그 아래에 띄운다(다시 그린 팝업이 확인창을 덮지 않게)
+    if(!pop.open){ const topModal = document.querySelector('dialog[open]:modal:not(.tc-pop)'); try{ if(topModal) pop.show(); else pop.showModal(); }catch(e){ pop.setAttribute('open', ''); } } // 다시 열 때 포커스는 '닫기'(autofocus)로: 수정 중 제목칸에 포커스가 가면 팀원 변경 반영이 계속 미뤄진다
     const cols = [pop.querySelector('.tc-pop-l'), pop.querySelector('.tc-pop-r')]; // 왼쪽·오른쪽 열이 따로 스크롤한다
     cols.forEach((c, i)=>{ if(!c) return; c.scrollTop = (popScrollTop && popScrollTop[i]) || 0; c.addEventListener('scroll', ()=>{ popScrollTop = cols.map(x=>x ? x.scrollTop : 0); }); });
     const popRow = ()=>tcData.find(r=>r.tcId === pop.dataset.pop);
@@ -4398,6 +4473,43 @@ function renderTable(){
       if(preview) pv.innerHTML = mdLite(ed.innerText) || '<p class="sub-txt">내용이 없어요.</p>';
       pop.querySelectorAll('[data-md-mode]').forEach(x=>x.setAttribute('aria-pressed', String(x === b)));
     }));
+    // 작성란 이미지: 붙여 넣기 · 끌어다 놓기 · [🖼 이미지]. 한 장씩 올리며 바로 저장하고, ✕로 지우면 되돌리기 알림
+    const noteEd = pop.querySelector('.tr-note-ed'), attBox = pop.querySelector('.tr-att');
+    if(noteEd && attBox){
+      const iKey = attBox.dataset.key, nKey = noteEd.dataset.key, canAtt = noteEd.getAttribute('contenteditable') === 'true', pk = pop.dataset.pop + '|' + iKey;
+      const undoBtn = pop.querySelector('[data-note-undo]');
+      const snapOf = k=>popResultSnap && popResultSnap.tcId === pop.dataset.pop ? popResultSnap.vals[k] : undefined;
+      const same = (a, b)=>JSON.stringify(a == null || a === '' || (Array.isArray(a) && !a.length) ? null : a) === JSON.stringify(b == null || b === '' || (Array.isArray(b) && !b.length) ? null : b);
+      const syncUndo = ()=>{ const r = popRow(); if(undoBtn) undoBtn.disabled = !r || !canAtt || [rk(nKey), rk(iKey)].every(k=>same(r[k], snapOf(k))); };
+      const paintAtt = ()=>{ const r = popRow(), box = document.querySelector(`.tr-att[data-tc="${CSS.escape(pop.dataset.pop)}"]`); if(!r || !box) return; box.innerHTML = attStripHtml(rv(r, iKey), canAtt, attPending.get(pk) || 0); hydrateAtts(box); syncUndo(); };
+      const addFiles = files=>{
+        const r = popRow(); if(!r || !canAtt) return;
+        storeImages(files, r._id || r.tcId, ATT_MAX_N - attList(rv(r, iKey)).length - (attPending.get(pk) || 0),
+          n=>{ if(n) attPending.set(pk, n); else attPending.delete(pk); paintAtt(); },
+          ref=>{ r[rk(iKey)] = [...attList(rv(r, iKey)), ref]; scheduleAutoSave(); });
+      };
+      noteEd.addEventListener('paste', e=>{ const fs = imageFilesOf(e.clipboardData && e.clipboardData.items); if(fs.length){ e.preventDefault(); addFiles(fs); } });
+      noteEd.addEventListener('input', syncUndo);
+      const dz = pop.querySelector('.tr-note [data-att-drop]');
+      if(dz) dz.addEventListener('attfiles', e=>addFiles(e.detail));
+      const fileIn = pop.querySelector('.att-file'), addBtn = pop.querySelector('[data-att-add]');
+      if(addBtn && fileIn){ addBtn.addEventListener('click', ()=>fileIn.click()); fileIn.addEventListener('change', ()=>{ addFiles([...fileIn.files]); fileIn.value = ''; }); }
+      attBox.addEventListener('click', e=>{
+        const del = e.target.closest('[data-att-del]'); if(!del) return;
+        const r = popRow(); if(!r) return;
+        const before = attList(rv(r, iKey)), next = before.filter((_, i)=>i !== +del.dataset.attDel), k = rk(iKey);
+        if(next.length) r[k] = next; else delete r[k];
+        scheduleAutoSave(); paintAtt();
+        showUndoToast('이미지를 지웠어요.', ()=>{ r[k] = before; scheduleAutoSave(); renderTable(); });
+      });
+      if(undoBtn) undoBtn.addEventListener('click', ()=>{
+        const r = popRow(); if(!r) return;
+        [rk(nKey), rk(iKey)].forEach(k=>{ const v = snapOf(k); if(v === undefined) delete r[k]; else r[k] = v; });
+        scheduleAutoSave(); renderTable();
+        showInfoToast('팝업을 연 때의 글·이미지로 되돌렸어요.');
+      });
+      syncUndo();
+    }
     const revBtn = pop.querySelector('[data-res-revert]');
     if(revBtn) revBtn.addEventListener('click', ()=>{ if(restoreResult(popRow(), popResultSnap)){ scheduleAutoSave(); renderTable(); renderDistribution(); } });
     const resSave = pop.querySelector('[data-res-save]');
@@ -4458,7 +4570,7 @@ function renderTable(){
   // 우선순위·검수 단계·개발 수정(셀렉트), 테스트 환경·테스트 일자(입력)
   list.querySelectorAll('.pri-select, .review-select, .dev-select').forEach(sel=>sel.addEventListener('change', ()=>{
     const row = tcData[+sel.dataset.idx], key = sel.classList.contains('pri-select') ? 'priority' : sel.classList.contains('review-select') ? 'reviewStage' : 'devFix';
-    row[rk(key)] = sel.value;
+    if(key === 'devFix') setDevFix(row, sel.value); else row[rk(key)] = sel.value;
     if(key === 'reviewStage' && DEV_FIX_STAGES.includes(sel.value) && !DEV_FIX_OPTIONS.includes(rv(row, 'devFix'))) row[rk('devFix')] = '미확인';
     renderTable();
     renderDistribution();
@@ -4467,6 +4579,7 @@ function renderTable(){
     inp.addEventListener('change', ()=>{ tcData[+inp.dataset.idx][rk(inp.classList.contains('env-input') ? 'testEnv' : 'testDate')] = inp.value.trim(); scheduleAutoSave(); });
     inp.addEventListener('keydown', e=>{ if(e.key === 'Enter' && inp.type === 'text'){ e.preventDefault(); inp.blur(); } });
   });
+  list.querySelectorAll('.devdate-input').forEach(inp=>inp.addEventListener('change', ()=>{ const r = tcData[+inp.dataset.idx], k = rk('devFixDate'); if(inp.value) r[k] = inp.value; else delete r[k]; scheduleAutoSave(); }));
   list.querySelectorAll('.tenv-input').forEach(inp=>{
     inp.addEventListener('change', ()=>{
       tcData[+inp.dataset.idx][rk(tenvKey(inp.dataset.f, inp.dataset.name))] = inp.value.trim();
@@ -4535,6 +4648,7 @@ function renderTable(){
   updateButtons();
   renderDistribution();
   renderBulkBar();
+  hydrateAtts(list); // 첨부 이미지 썸네일 주소(서명 주소·이 브라우저 저장)를 채운다
 
   // 전체 선택 체크박스 상태 동기화 (필터에 걸린 항목 기준)
   const selectAllCb = document.getElementById('selectAllTc');
@@ -4852,7 +4966,8 @@ const TENV_SUGGEST = {
   MW: { tdev: ['아이폰 16', '아이폰 15', '아이폰 13 미니', '갤럭시 S25', '갤럭시 S24', '갤럭시 Z 플립6'], tos: ['iOS 18', 'iOS 17', 'Android 15', 'Android 14'], tbr: ['Safari', 'Chrome', 'Samsung Internet', '네이버앱'] }
 };
 // 결과 되돌리기: 패널을 연 때의 결과 관련 칸(테스터별·회차별 포함)
-const RES_SNAP_RE = /^(rr:[^:]+:)?(t[rns]:|tplat|tdev|tos|tbr|tbuild|result$|status$|testNote$|reviewStage$|devFix$|executedBy$|testDate$|ball$|ballAt$|priority$)/;
+const RES_SNAP_RE = /^(rr:[^:]+:)?(t[rnsi]:|tplat|tdev|tos|tbr|tbuild|result$|status$|testNote$|testImgs$|reviewStage$|devFix$|devFixDate$|executedBy$|testDate$|ball$|ballAt$|priority$)/;
+const attPending = new Map(); // '상세 TC|이미지 칸' → 올리는 중인 장 수(다시 그려도 진행 표시가 남게)
 let popResultSnap = null;
 const snapResult = row=>({ tcId: row.tcId, vals: Object.fromEntries(Object.keys(row).filter(k=>RES_SNAP_RE.test(k)).map(k=>[k, row[k]])) });
 function restoreResult(row, snap){
@@ -4882,10 +4997,11 @@ function popRightHtml(row, idx, assigned){
   const lists = plat ? Object.entries(TENV_SUGGEST[plat]).map(([f, v])=>`<datalist id="tenvList-${plat}-${f}">${v.map(x=>`<option value="${escapeHtml(x)}">`).join('')}</datalist>`).join('') : '';
   const res = cur ? testerValue(row, cur, 'tr') : (rv(row, 'result') || ''), st = cur ? testerValue(row, cur, 'ts') : '';
   const done = ballOf(row) === 'closed' ? String(rv(row, 'ballAt') || '').slice(0, 10) : reviewStageOf(row) === '완료' && effectiveResult(row) === 'PASS' ? (rv(row, 'testDate') || '') : '';
-  const devOn = DEV_FIX_STAGES.includes(reviewStageOf(row)) || DEV_FIX_OPTIONS.includes(rv(row, 'devFix'));
   const nKey = cur ? `tn:${cur}` : 'testNote', note = cur ? testerValue(row, cur, 'tn') : (rv(row, 'testNote') || '');
+  const iKey = cur ? `ti:${cur}` : 'testImgs'; // 첨부 이미지: 비고와 같은 규칙(테스터별·회차별)
   const others = assigned.filter(n=>n !== cur).map(n=>{ const v = testerValue(row, n, 'tr'); return `<span class="tr-other" data-res="${escapeHtml(v || 'none')}">${escapeHtml(n)} · ${escapeHtml(v || '미실행')}</span>`; }).join('');
   return `<div class="tr-head"><h3>테스트 결과${roundName ? ` · ${escapeHtml(roundName)}` : ''}</h3></div>
+    ${retestHtml(row)}
     <div class="tr-info">
       <div class="tr-info-head"><b>테스트 정보</b><span class="legend">입력한 값은 다음 TC에 자동으로 채워집니다</span></div>
       <div class="tr-grid">${platToggle}<label class="tr-f"><span>테스터 이름</span>${who}</label>${tenv}<label class="tr-f"><span>테스트 일자</span><div class="tc-ro-box">${escapeHtml(rv(row, 'testDate') || '') || '<span class="sub-txt">결과를 넣으면 오늘</span>'}</div></label></div>${lists}
@@ -4901,15 +5017,17 @@ function popRightHtml(row, idx, assigned){
     <div class="tr-grid">
       <label class="tr-f"><span>우선순위</span><select class="pri-select is-${priorityOf(row)}" data-idx="${idx}" aria-label="${escapeHtml(row.tcId)} 우선순위">${opt(PRIORITY_OPTIONS, priorityOf(row))}</select></label>
       <label class="tr-f"><span>검수 단계</span><select class="review-select" data-idx="${idx}" data-stage="${reviewStageOf(row)}" aria-label="${escapeHtml(row.tcId)} 검수 단계">${opt(REVIEW_STAGES, reviewStageOf(row))}</select></label>
-      <label class="tr-f"><span>개발 수정</span>${devOn ? `<select class="dev-select" data-idx="${idx}" aria-label="${escapeHtml(row.tcId)} 개발 수정">${opt(DEV_FIX_OPTIONS, rv(row, 'devFix') || '미확인')}</select>` : '<div class="tc-ro-box sub-txt">결함일 때 골라요</div>'}</label>
     </div>
     <div class="tr-f tr-note tc-meta-row"><span>테스트 결과 내용</span>
       <div class="md-bar" role="toolbar" aria-label="서식">
         <button type="button" data-md="bold" title="굵게"${dis}><b>B</b></button><button type="button" data-md="ul"${dis}>• 목록</button><button type="button" data-md="ol"${dis}>1. 번호</button><button type="button" data-md="check"${dis}>☐ 체크</button><button type="button" data-md="hr"${dis}>— 구분선</button><button type="button" data-md="bug"${dis}>버그 양식</button>
+        <button type="button" data-att-add title="이미지 첨부 (Ctrl+V 붙여 넣기·끌어다 놓기도 돼요)"${dis}>🖼 이미지</button><button type="button" data-note-undo disabled title="팝업을 연 때의 글·이미지로 되돌려요">↶ 되돌리기</button>
         <span class="md-seg"><button type="button" data-md-mode="edit" aria-pressed="true">편집</button><button type="button" data-md-mode="preview" aria-pressed="false">미리보기</button></span>
       </div>
-      <div class="c-note"><div class="cell-edit tc-editable tc-note-cell tr-note-ed" contenteditable="${allow ? 'true' : 'false'}" data-idx="${idx}" data-key="${escapeHtml(nKey)}" data-placeholder="테스트 결과 내용을 적어요. 서식은 위 버튼으로 넣어요.">${escapeHtml(note)}</div></div>
+      <div class="c-note" data-att-drop${allow ? '' : ' data-att-off="1"'}><div class="cell-edit tc-editable tc-note-cell tr-note-ed" contenteditable="${allow ? 'true' : 'false'}" data-idx="${idx}" data-key="${escapeHtml(nKey)}" data-placeholder="테스트 결과 내용을 적어요. 캡처는 Ctrl+V로 붙여 넣거나 끌어다 놓으면 아래에 첨부돼요.">${escapeHtml(note)}</div><span class="att-drop-hint" aria-hidden="true">여기에 놓으면 첨부돼요</span></div>
       <div class="md-preview" hidden></div>
+      <div class="tr-att" data-tc="${escapeHtml(row.tcId)}" data-key="${escapeHtml(iKey)}">${attStripHtml(rv(row, iKey), allow, attPending.get(row.tcId + '|' + iKey) || 0)}</div>
+      <input type="file" class="att-file" accept="image/*" multiple hidden>
     </div>
     <div class="tr-actions"><button type="button" class="ad-btn" data-res-revert>되돌리기</button><button type="button" class="ad-btn ad-btn--primary" data-res-save${dis}>결과 저장</button></div>`;
 }
@@ -8370,6 +8488,119 @@ function openNotif(id){
   if(card) card.scrollIntoView({ block: 'center' });
 }
 
+/* ---------- 캡처 이미지 첨부(테스트 결과 내용·댓글) ----------
+   파일은 Supabase Storage 비공개 버킷(cvt-attachments, supabase_attachments.sql)에 두고, 행·댓글에는 참조만 저장한다: {p:'sb:경로'|'idb:키', w, h}.
+   로그인 없이 쓸 때(아티팩트 등)는 이 브라우저의 IndexedDB에만 둔다(팀원에게는 보이지 않는다).
+   지운 이미지의 파일은 되돌리기를 위해 서버에 남겨 둔다 // ponytail: 고아 파일 정리는 용량이 문제 될 때 관리자 작업으로 */
+const ATT_BUCKET = 'cvt-attachments', ATT_MAX_SIDE = 1600, ATT_MAX_IN = 15 * 1024 * 1024, ATT_MAX_N = 10;
+// 긴 변을 max 이하로 줄인 크기(작으면 그대로) (순수 함수)
+function fitSize(w, h, max){
+  const k = Math.min(1, max / Math.max(w, h, 1));
+  return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
+}
+const attList = v=>Array.isArray(v) ? v.filter(x=>x && typeof x.p === 'string') : [];
+const attRemote = ()=>!!(sb && typeof authState !== 'undefined' && authState);
+const imageFilesOf = list=>[...(list || [])].filter(f=>f && f.kind !== 'string').map(f=>f.getAsFile ? f.getAsFile() : f).filter(f=>f && /^image\//.test(f.type || ''));
+async function compressImage(file){
+  const bmp = await createImageBitmap(file);
+  const { w, h } = fitSize(bmp.width, bmp.height, ATT_MAX_SIDE);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  if(bmp.close) bmp.close();
+  const webp = await new Promise(r=>c.toBlob(r, 'image/webp', 0.85));
+  const blob = webp && webp.type === 'image/webp' ? webp : await new Promise(r=>c.toBlob(r, 'image/jpeg', 0.85));
+  return { blob, w, h };
+}
+let attDbP = null;
+function attDb(){ return attDbP || (attDbP = new Promise((ok, no)=>{ const q = indexedDB.open('cvt_attachments', 1); q.onupgradeneeded = ()=>q.result.createObjectStore('img'); q.onsuccess = ()=>ok(q.result); q.onerror = ()=>no(q.error); })); }
+async function idbDo(mode, fn){ const db = await attDb(); return new Promise((ok, no)=>{ const t = db.transaction('img', mode), r = fn(t.objectStore('img')); t.oncomplete = ()=>ok(r && r.result); t.onerror = ()=>no(t.error); }); }
+// 이미지 한 장: 확인 → 압축 → 저장 → 참조 {p, w, h}. 실패하면 안내 문구로 throw
+async function storeImage(file, rowId){
+  if(!/^image\//.test((file && file.type) || '')) throw new Error('이미지 파일만 첨부할 수 있어요.');
+  if(file.size > ATT_MAX_IN) throw new Error('15MB가 넘는 이미지는 첨부할 수 없어요.');
+  let c;
+  try{ c = await compressImage(file); }catch(e){ throw new Error('이미지를 읽지 못했어요. 다른 형식(PNG·JPG)으로 다시 시도해 주세요.'); }
+  const name = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}.${c.blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
+  if(attRemote()){
+    const path = `${currentProjectKey()}/${rowId || 'row'}/${name}`;
+    const { error } = await sb.storage.from(ATT_BUCKET).upload(path, c.blob, { contentType: c.blob.type });
+    if(error) throw new Error(/bucket|not.?found/i.test(error.message || '') ? '서버에 이미지 저장소가 아직 없어요. 관리자에게 supabase_attachments.sql 실행을 요청해 주세요.' : `이미지를 올리지 못했어요(${error.message}).`);
+    attUrlCache.set('sb:' + path, URL.createObjectURL(c.blob)); // 방금 올린 건 바로 보인다
+    return { p: 'sb:' + path, w: c.w, h: c.h };
+  }
+  await idbDo('readwrite', st=>st.put(c.blob, name));
+  attUrlCache.set('idb:' + name, URL.createObjectURL(c.blob));
+  return { p: 'idb:' + name, w: c.w, h: c.h };
+}
+// 보기 주소: 서버 = 1시간짜리 서명 주소, 브라우저 저장 = objectURL, 보내기 전 미리보기 = blob: 그대로 (캐시)
+const attUrlCache = new Map();
+async function attUrls(ps){
+  const need = [...new Set(ps)].filter(p=>!attUrlCache.has(p));
+  need.filter(p=>p.startsWith('blob:')).forEach(p=>attUrlCache.set(p, p));
+  const sbPaths = need.filter(p=>p.startsWith('sb:')).map(p=>p.slice(3));
+  if(sbPaths.length && sb){ try{ const { data } = await sb.storage.from(ATT_BUCKET).createSignedUrls(sbPaths, 3600); (data || []).forEach(d=>{ if(d && d.signedUrl) attUrlCache.set('sb:' + d.path, d.signedUrl); }); }catch(e){ /* 저장소 없음 */ } }
+  for(const p of need.filter(p=>p.startsWith('idb:'))){ try{ const b = await idbDo('readonly', st=>st.get(p.slice(4))); if(b) attUrlCache.set(p, URL.createObjectURL(b)); }catch(e){ /* 이 브라우저에 없음 */ } }
+}
+// 썸네일 줄(작성란·댓글 공용). removable이면 ✕, pending 수만큼 '올리는 중' 자리
+function attStripHtml(refs, removable, pending){
+  refs = attList(refs);
+  if(!refs.length && !pending) return '';
+  return `<div class="att-strip">${refs.map((r, i)=>`<span class="att-th"><button type="button" class="att-open" aria-label="첨부 이미지 ${i + 1} 크게 보기"><img alt="첨부 이미지 ${i + 1}" data-att-src="${escapeHtml(r.p)}" loading="lazy"></button>${removable ? `<button type="button" class="att-del" data-att-del="${i}" aria-label="첨부 이미지 ${i + 1} 지우기" title="지우기">✕</button>` : ''}</span>`).join('')}${'<span class="att-th is-busy" role="status" aria-label="이미지 올리는 중"><span class="att-spin" aria-hidden="true"></span></span>'.repeat(pending || 0)}</div>`;
+}
+async function hydrateAtts(root){
+  const imgs = [...(root || document).querySelectorAll('img[data-att-src]:not([src])')];
+  if(!imgs.length) return;
+  await attUrls(imgs.map(i=>i.dataset.attSrc));
+  imgs.forEach(i=>{ const u = attUrlCache.get(i.dataset.attSrc); if(u) i.src = u; else{ const th = i.closest('.att-th'); if(th){ th.classList.add('is-missing'); th.title = '이 이미지를 불러올 수 없어요(다른 브라우저에서 넣었거나 지워졌어요)'; } } });
+}
+// 크게 보기: 열린 상세 팝업 위에 뜨는 모달. Esc·바깥·닫기
+function openAttViewer(src){
+  if(!src) return;
+  let d = document.getElementById('attViewer');
+  if(!d){
+    d = document.createElement('dialog');
+    d.id = 'attViewer'; d.className = 'att-viewer'; d.setAttribute('aria-label', '첨부 이미지 크게 보기');
+    d.innerHTML = '<button type="button" class="ad-btn att-viewer-close">닫기</button><img alt="첨부 이미지">';
+    d.addEventListener('click', e=>{ if(e.target === d || e.target.closest('.att-viewer-close')) d.close(); });
+    document.body.append(d);
+  }
+  d.querySelector('img').src = src;
+  try{ d.showModal(); }catch(e){ d.setAttribute('open', ''); }
+  d.querySelector('.att-viewer-close').focus();
+}
+document.addEventListener('click', e=>{ const b = e.target.closest('.att-open'); if(b){ const img = b.querySelector('img'); openAttViewer(img && img.src); } });
+// 드래그로 넣기: data-att-drop 상자 위에 이미지를 끌어오면 안내를 보이고, 놓으면 그 상자의 onAttFiles를 부른다
+document.addEventListener('dragover', e=>{
+  const z = e.target.closest && e.target.closest('[data-att-drop]');
+  if(!z || z.dataset.attOff || ![...(e.dataTransfer.types || [])].includes('Files')) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; z.classList.add('is-drop');
+});
+document.addEventListener('dragleave', e=>{ const z = e.target.closest && e.target.closest('[data-att-drop]'); if(z && !z.contains(e.relatedTarget)) z.classList.remove('is-drop'); });
+document.addEventListener('drop', e=>{
+  const z = e.target.closest && e.target.closest('[data-att-drop]');
+  if(!z) return;
+  z.classList.remove('is-drop');
+  if(z.dataset.attOff) return;
+  const files = [...(e.dataTransfer.files || [])];
+  if(!files.length) return;
+  e.preventDefault();
+  z.dispatchEvent(new CustomEvent('attfiles', { bubbles: true, detail: files }));
+});
+// 여러 장 올리기: 하나씩 올리며 남은 수(onPending)와 올린 참조(onEach)를 알린다. 이미지가 아니거나 실패한 건 안내만
+async function storeImages(files, rowId, room, onPending, onEach){
+  const imgs = files.filter(f=>/^image\//.test(f.type || '')), skipped = files.length - imgs.length;
+  if(skipped) showInfoToast(`이미지가 아닌 파일 ${skipped}개는 빼고 첨부했어요.`);
+  const take = imgs.slice(0, Math.max(0, room));
+  if(imgs.length > take.length) showInfoToast(`한 곳에 이미지는 ${ATT_MAX_N}장까지 넣을 수 있어요.`);
+  let left = take.length;
+  onPending(left);
+  for(const f of take){
+    try{ onEach(await storeImage(f, rowId)); }catch(e){ showInfoToast(e.message); }
+    onPending(--left);
+  }
+}
+
 /* ---------- 바통(공) 넘기기: 결함 하나를 지금 누가 움직여야 하는지 ----------
    회차 칸 ball = 'dev'(개발이 고칠 차례) | 'qa'(담당 테스터가 재검수할 차례) | 'closed'(끝), ballAt = 넘긴 시각. 행 칸 devOwner = 개발 담당 계정 id, jira = 티켓 키.
    넘길 때 사유가 필수이고, 사유는 댓글에 '전달 기록'(kind='handoff')으로 남아 받는 사람에게 알림이 간다(supabase_notify_schema.sql). */
@@ -8393,26 +8624,56 @@ function ballBadge(row){
   const d = b === 'closed' ? 0 : ballDays(row);
   return `<span class="ball-badge b-${b}${d >= 3 ? ' is-stale' : ''}" title="${b === 'closed' ? '처리가 끝났어요' : `공을 쥔 지 ${d}일`}">${BALL_LABEL[b]}${who ? ` · ${escapeHtml(who)}` : ''}${b !== 'closed' && d ? ` · ${d}일` : ''}</span>`;
 }
-// 펼친 상세의 '공 넘기기' 칸 (로그인을 쓸 때만: 받을 사람이 계정이어야 한다)
+// 상세 아래 '개발 처리' 칸: 결과가 Fail·보류일 때만. 개발자·개발 수정 여부·개발 수정일, 로그인을 쓰면 공 넘기기(받을 사람이 계정이어야 한다)
 function batonHtml(row, idx){
-  if(typeof authState === 'undefined' || !authState || !row._id) return '';
-  const p = editingProject(), b = ballOf(row), res = effectiveResult(row), ro = projectReadOnly();
-  const devs = devCandidates(currentProjectKey());
-  const mineDev = b === 'dev' && (row.devOwner === authState.userId || isAdminUser());
-  const canSend = !ro && res === 'Fail' && (b === '' || b === 'closed');
-  const mineQa = !ro && b === 'qa' && (ballHolders(row, p, authState).includes(authState.userId) || isAdminUser());
-  const status = b === 'dev' ? `개발 차례 · ${escapeHtml(row.devOwner ? profileName(row.devOwner) : '담당 미정')} · ${ballDays(row)}일째`
-    : b === 'qa' ? `재검수 차례 · ${escapeHtml(assigneesOf(row).join(', ') || '담당 미정')} · ${ballDays(row)}일째` : b === 'closed' ? '처리 끝' : res === 'Fail' ? '아직 개발에게 넘기지 않았어요' : 'Fail일 때 개발에게 넘길 수 있어요';
-  return `<div class="baton" data-baton="${idx}"><div class="baton-top"><span class="cm-title">공 넘기기</span><span class="baton-status b-${b || 'none'}">${status}</span></div>
+  const res = effectiveResult(row);
+  if(!devAreaOn(res)) return '';
+  const logged = typeof authState !== 'undefined' && !!authState && !!row._id;
+  const ro = safeCall(()=>projectReadOnly(), false), b = ballOf(row), dis = ro ? ' disabled' : '';
+  const p = logged ? editingProject() : null, devs = logged ? devCandidates(currentProjectKey()) : [];
+  const mineDev = logged && b === 'dev' && (row.devOwner === authState.userId || isAdminUser());
+  const canSend = logged && !ro && res === 'Fail' && (b === '' || b === 'closed');
+  const mineQa = logged && !ro && b === 'qa' && (ballHolders(row, p, authState).includes(authState.userId) || isAdminUser());
+  const status = !logged ? (res === '보류' ? '보류 건이에요. 개발 확인이 필요하면 상태를 남겨 주세요' : '')
+    : b === 'dev' ? `개발 차례 · ${escapeHtml(row.devOwner ? profileName(row.devOwner) : '담당 미정')} · ${ballDays(row)}일째`
+    : b === 'qa' ? `재검수 차례 · ${escapeHtml(assigneesOf(row).join(', ') || '담당 미정')} · ${ballDays(row)}일째` : b === 'closed' ? '처리 끝' : res === 'Fail' ? '아직 개발에게 넘기지 않았어요' : '보류 건이에요';
+  const fix = DEV_FIX_OPTIONS.includes(rv(row, 'devFix')) ? rv(row, 'devFix') : '미확인';
+  return `<div class="baton" data-baton="${idx}"><div class="baton-top"><span class="cm-title">개발 처리</span>${status ? `<span class="baton-status b-${b || 'none'}">${status}</span>` : ''}</div>
     <div class="baton-fields">
-      <label>개발 담당 <select class="ad-select baton-dev" data-idx="${idx}"${ro ? ' disabled' : ''} aria-label="${escapeHtml(row.tcId)} 개발 담당"><option value="">고르기</option>${devs.map(d=>`<option value="${escapeHtml(d.user_id)}"${d.user_id === row.devOwner ? ' selected' : ''}>${escapeHtml(d.name || d.email)}</option>`).join('')}</select></label>
-      <label>Jira <input type="text" class="ad-input baton-jira cell-edit" data-idx="${idx}" maxlength="40" value="${escapeHtml(row.jira || '')}" placeholder="예: PROJ-123"${ro ? ' disabled' : ''} aria-label="${escapeHtml(row.tcId)} Jira 티켓"></label>
+      ${logged ? `<label>개발자 <select class="ad-select baton-dev" data-idx="${idx}"${dis} aria-label="${escapeHtml(row.tcId)} 개발자"><option value="">고르기</option>${devs.map(d=>`<option value="${escapeHtml(d.user_id)}"${d.user_id === row.devOwner ? ' selected' : ''}>${escapeHtml(d.name || d.email)}</option>`).join('')}</select></label>` : ''}
+      <label>개발 수정 여부 <select class="ad-select dev-select" data-idx="${idx}"${dis} aria-label="${escapeHtml(row.tcId)} 개발 수정 여부">${DEV_FIX_OPTIONS.map(o=>`<option value="${o}"${o === fix ? ' selected' : ''}>${o}</option>`).join('')}</select></label>
+      <label>개발 수정일 <input type="date" class="ad-input devdate-input" data-idx="${idx}" value="${escapeHtml(rv(row, 'devFixDate') || '')}"${dis} aria-label="${escapeHtml(row.tcId)} 개발 수정일" title="수정 완료·버그 아님을 고르면 오늘로 채워져요"></label>
     </div>
     ${canSend || mineDev || mineQa ? `<div class="baton-send"><textarea class="ad-input baton-reason" rows="2" maxlength="300" placeholder="${canSend ? '넘기는 사유(재현 조건·확인할 점)' : mineQa ? '재검수 Fail이면 다시 확인할 점(PASS면 비워도 돼요)' : '처리 내용(수정한 점 또는 버그가 아닌 이유)'}" aria-label="${escapeHtml(row.tcId)} 넘기는 사유"></textarea>
       <div class="baton-btns">${canSend ? `<button type="button" class="ad-btn ad-btn--sm ad-btn--primary" data-ball-to="dev">개발에게 넘기기</button>` : ''}
       ${mineDev ? `<button type="button" class="ad-btn ad-btn--sm ad-btn--primary" data-ball-to="qa" data-fix="수정 완료">수정 완료 → 재검수</button><button type="button" class="ad-btn ad-btn--sm" data-ball-to="qa" data-fix="버그 아님">버그 아님 → 재검수</button>` : ''}
       ${mineQa ? `<button type="button" class="ad-btn ad-btn--sm ad-btn--primary" data-retest-pass>재검수 PASS → 닫기</button><button type="button" class="ad-btn ad-btn--sm" data-ball-to="dev">재검수 Fail → 개발에게</button>` : ''}</div></div>` : ''}
   </div>`;
+}
+// 상세 오른쪽 맨 위 '재검수 진행 상황': 단계 표시줄 + 지금 단계 한 줄 + 내가 할 일 + (전달 기록이 있으면) 이력
+const handoffsOf = row=>row && row._id && typeof commentsByRow !== 'undefined' ? (commentsByRow.get(row._id) || []).filter(c=>c.kind === 'handoff') : [];
+function retestHtml(row){
+  const hs = handoffsOf(row), toDev = hs.filter(c=>/^(\[자동\] )?→ 개발/.test(c.body || '')).length;
+  const res = effectiveResult(row), b = ballOf(row), fix = rv(row, 'devFix') || '';
+  const st = retestStage(res, b, fix, toDev);
+  if(!st.show) return '';
+  const logged = typeof authState !== 'undefined' && !!authState, mine = logged && isMyTurn(row, editingProject(), authState);
+  const days = b === 'dev' || b === 'qa' ? ballDays(row) : 0, dayTxt = days ? ` · ${days}일째` : '';
+  const now = st.cur === 0 ? (res === '보류' ? '보류 · 개발 확인 전' : '결함 등록 · 개발에게 넘기기 전')
+    : st.cur === 1 ? `개발 수정 중${row.devOwner ? ` · ${escapeHtml(profileName(row.devOwner))}` : logged ? ' · 개발자 미정' : ''}${dayTxt}`
+    : st.cur === 2 ? `재검수 대기 · ${escapeHtml(assigneesOf(row).join(', ') || '담당 미정')}${dayTxt}`
+    : `처리 끝${rv(row, 'ballAt') && b === 'closed' ? ` · ${escapeHtml(String(rv(row, 'ballAt')).slice(0, 10))}` : ''}`;
+  const todo = !logged ? '' : st.cur === 2 && mine ? '재검수 결과를 입력해 주세요(아래 결과 또는 개발 처리의 재검수 버튼).'
+    : st.cur === 1 && mine ? "수정을 마치면 아래 개발 처리에서 '수정 완료 → 재검수'를 눌러 주세요."
+    : st.cur === 0 && res === 'Fail' && !b ? '아래 개발 처리에서 개발자를 고르고 개발에게 넘겨 주세요.' : '';
+  const steps = RETEST_STEPS.map((label, i)=>{ const done = i < st.cur || (i === 3 && st.cur === 3), on = i === st.cur && st.cur !== 3;
+    return `<li class="rt-step${done ? ' is-done' : on ? ' is-on' : ''}"${on || (i === 3 && st.cur === 3) ? ' aria-current="step"' : ''}><span class="rt-dot" aria-hidden="true">${done ? '✓' : i + 1}</span><span class="rt-label">${label}${done ? '<span class="sr-only"> (완료)</span>' : on ? '<span class="sr-only"> (지금)</span>' : ''}</span></li>`; }).join('');
+  return `<section class="retest" aria-label="재검수 진행 상황"><div class="rt-head"><b>재검수 진행 상황</b>${st.round >= 2 ? `<span class="rt-round">재검수 ${st.round}회차</span>` : ''}</div>
+    <ol class="rt-steps">${steps}</ol>
+    <p class="rt-now"><span class="legend">${st.cur === 3 ? '' : '지금'}</span> ${now}</p>
+    ${todo ? `<p class="rt-todo">${todo}</p>` : ''}
+    ${hs.length ? `<details class="rt-hist"><summary>이력 보기 (${hs.length})</summary><ol>${hs.map(c=>`<li><time datetime="${escapeHtml(c.created_at)}">${escapeHtml(String(c.created_at || '').slice(5, 16).replace('T', ' ').replace('-', '/'))}</time> <b>${escapeHtml(profileName(c.author))}</b> ${escapeHtml(c.body || '')}</li>`).join('')}</ol></details>` : ''}
+  </section>`;
 }
 // 공 넘기기: 사유 필수. 검수 단계·개발 수정을 맞추고, 전달 기록 댓글로 받는 사람에게 알린다
 async function passBall(row, to, reason, fix, auto = false){
@@ -8421,7 +8682,7 @@ async function passBall(row, to, reason, fix, auto = false){
   if(to === 'dev' && !row.devOwner) return showGlobalError('개발 담당을 먼저 골라 주세요.');
   showGlobalError('');
   moveBall(row, to);
-  if(to === 'qa' && fix) row[rk('devFix')] = fix;
+  if(to === 'qa' && fix) setDevFix(row, fix);
   scheduleAutoSave();
   renderTable();
   renderDistribution();
@@ -8492,7 +8753,21 @@ function mentionHtml(text){
   return safe.replace(re, (m, n)=>`<span class="mention${n === mine ? ' is-me' : ''}">${m}</span>`);
 }
 function commentListHtml(rowId){
-  return (commentsByRow.get(rowId) || []).map(c=>`<li class="cm-item${c.kind === 'handoff' ? ' is-handoff' : ''}"><div class="cm-meta"><b>${escapeHtml(profileName(c.author))}</b><time datetime="${escapeHtml(c.created_at)}">${escapeHtml(timeAgo(c.created_at))}</time>${c.author === authState.userId || isAdminUser() ? `<button type="button" class="cm-del" data-cm-del="${escapeHtml(c.id)}" aria-label="댓글 지우기" title="지우기">✕</button>` : ''}</div><div class="cm-body">${mentionHtml(c.body)}</div></li>`).join('');
+  return (commentsByRow.get(rowId) || []).map(c=>`<li class="cm-item${c.kind === 'handoff' ? ' is-handoff' : ''}"><div class="cm-meta"><b>${escapeHtml(profileName(c.author))}</b><time datetime="${escapeHtml(c.created_at)}">${escapeHtml(timeAgo(c.created_at))}</time>${c.author === authState.userId || isAdminUser() ? `<button type="button" class="cm-del" data-cm-del="${escapeHtml(c.id)}" aria-label="댓글 지우기" title="지우기">✕</button>` : ''}</div>${c.body ? `<div class="cm-body">${mentionHtml(c.body)}</div>` : ''}${attStripHtml(c.attachments, false, 0)}</li>`).join('');
+}
+// 댓글에 붙일(보내기 전) 이미지: 행마다 [{p: blob 주소, file}]. 보낼 때 올린다(안 보내면 서버에 남지 않는다)
+const cmPending = new Map();
+const cmPendingHtml = rowId=>attStripHtml((cmPending.get(rowId) || []).map(x=>({ p: x.p })), true, 0);
+function paintCmPending(box){ const el = box.querySelector('.cm-pending'); if(el){ el.innerHTML = cmPendingHtml(box.dataset.cmRow); hydrateAtts(el); } }
+function addCmFiles(box, files){
+  const rid = box.dataset.cmRow, list = cmPending.get(rid) || [];
+  const imgs = files.filter(f=>/^image\//.test(f.type || ''));
+  if(imgs.length < files.length) showInfoToast('이미지 파일만 첨부할 수 있어요.');
+  const room = ATT_MAX_N - list.length;
+  if(imgs.length > room) showInfoToast(`댓글 하나에 이미지는 ${ATT_MAX_N}장까지 넣을 수 있어요.`);
+  imgs.slice(0, Math.max(0, room)).forEach(f=>list.push({ p: URL.createObjectURL(f), file: f }));
+  cmPending.set(rid, list);
+  paintCmPending(box);
 }
 // 펼친 상세 맨 아래 댓글 칸 (서버에 댓글 SQL이 없거나 로그인 전이면 비움)
 function commentsHtml(row){
@@ -8501,13 +8776,14 @@ function commentsHtml(row){
   const n = (commentsByRow.get(row._id) || []).length;
   return `<div class="tc-comments" data-cm-row="${escapeHtml(row._id)}"><span class="cm-title">댓글 <span class="cm-count">${n || ''}</span></span>
     <ul class="cm-list">${commentListHtml(row._id)}</ul>
-    ${projectReadOnly() ? '' : `<div class="cm-form"><textarea class="ad-input cm-input" rows="2" maxlength="2000" placeholder="댓글을 입력하세요. @이름으로 멘션하면 알림이 가요 (Ctrl+Enter 등록)" aria-label="${escapeHtml(row.tcId)} 댓글"></textarea><button type="button" class="ad-btn ad-btn--sm cm-send">등록</button></div>`}</div>`;
+    ${projectReadOnly() ? '' : `<div class="cm-form" data-att-drop><textarea class="ad-input cm-input" rows="2" maxlength="2000" placeholder="댓글을 입력하세요. @이름으로 멘션, 캡처는 Ctrl+V로 붙여 넣기 (Ctrl+Enter 등록)" aria-label="${escapeHtml(row.tcId)} 댓글"></textarea><div class="cm-btns"><button type="button" class="ad-btn ad-btn--sm cm-img" title="이미지 첨부(붙여 넣기·끌어다 놓기도 돼요)" aria-label="${escapeHtml(row.tcId)} 댓글에 이미지 첨부">+ 이미지</button><button type="button" class="ad-btn ad-btn--sm cm-send">등록</button></div><input type="file" class="cm-file" accept="image/*" multiple hidden></div><div class="cm-pending">${cmPendingHtml(row._id)}</div>`}</div>`;
 }
 // 댓글 목록만 다시 그린다(입력 중인 글은 그대로)
 function refreshCommentBoxes(rowId){
   document.querySelectorAll(rowId ? `#tcCardList [data-cm-row="${CSS.escape(rowId)}"]` : '#tcCardList [data-cm-row]').forEach(box=>{
     box.querySelector('.cm-list').innerHTML = commentListHtml(box.dataset.cmRow);
     box.querySelector('.cm-count').textContent = (commentsByRow.get(box.dataset.cmRow) || []).length || '';
+    hydrateAtts(box);
   });
 }
 function addComment(c){
@@ -8519,17 +8795,45 @@ function addComment(c){
   refreshCommentBoxes(c.row_id);
 }
 async function submitComment(box){
-  const ta = box.querySelector('.cm-input'), body = ta.value.trim(), btn = box.querySelector('.cm-send');
-  if(!body || btn.disabled) return;
+  const ta = box.querySelector('.cm-input'), body = ta.value.trim(), btn = box.querySelector('.cm-send'), rid = box.dataset.cmRow;
+  const pend = cmPending.get(rid) || [];
+  if((!body && !pend.length) || btn.disabled) return;
   const project = currentProjectKey();
-  btn.disabled = true;
-  const { data, error } = await sb.from('cvt_tc_comments').insert({ project, row_id: box.dataset.cmRow, body, mentions: parseMentions(body, mentionCandidates(project)) }).select();
-  btn.disabled = false;
-  if(error) return showGlobalError(`댓글을 등록하지 못했어요(${error.message}).`);
+  btn.disabled = true; btn.textContent = pend.length ? '올리는 중…' : '등록 중…';
+  const atts = [];
+  for(const x of pend){ try{ atts.push(await storeImage(x.file, rid)); }catch(e){ btn.disabled = false; btn.textContent = '등록'; return showInfoToast(e.message); } }
+  const rec = { project, row_id: rid, body, mentions: parseMentions(body, mentionCandidates(project)) };
+  if(atts.length) rec.attachments = atts;
+  const { data, error } = await sb.from('cvt_tc_comments').insert(rec).select();
+  btn.disabled = false; btn.textContent = '등록';
+  if(error) return showInfoToast(/attachments|check/i.test(error.message || '') ? '댓글 이미지는 서버 설정(supabase_attachments.sql)이 필요해요. 관리자에게 요청해 주세요.' : `댓글을 등록하지 못했어요(${error.message}).`);
   showGlobalError('');
   ta.value = '';
+  pend.forEach(x=>URL.revokeObjectURL(x.p));
+  cmPending.delete(rid);
+  paintCmPending(box);
   addComment(data && data[0]);
 }
+// 댓글 이미지: Ctrl+V 붙여 넣기 · [+ 이미지] · 끌어다 놓기 · 보내기 전 ✕로 빼기
+document.getElementById('tcCardList').addEventListener('paste', e=>{
+  if(!e.target.classList || !e.target.classList.contains('cm-input')) return;
+  const fs = imageFilesOf(e.clipboardData && e.clipboardData.items);
+  if(!fs.length) return;
+  e.preventDefault();
+  addCmFiles(e.target.closest('.tc-comments'), fs);
+});
+document.getElementById('tcCardList').addEventListener('attfiles', e=>{ const f = e.target.closest('.cm-form'); if(f) addCmFiles(f.closest('.tc-comments'), e.detail); });
+document.getElementById('tcCardList').addEventListener('change', e=>{ if(e.target.classList && e.target.classList.contains('cm-file')){ addCmFiles(e.target.closest('.tc-comments'), [...e.target.files]); e.target.value = ''; } });
+document.getElementById('tcCardList').addEventListener('click', e=>{
+  const img = e.target.closest('.cm-img');
+  if(img) return img.closest('.cm-form').querySelector('.cm-file').click();
+  const del = e.target.closest('.cm-pending [data-att-del]');
+  if(!del) return;
+  const box = del.closest('.tc-comments'), list = cmPending.get(box.dataset.cmRow) || [], [x] = list.splice(+del.dataset.attDel, 1);
+  if(x) URL.revokeObjectURL(x.p);
+  paintCmPending(box);
+  const first = box.querySelector('.cm-input'); if(first) first.focus();
+});
 function onCommentChange(p){
   if(p.eventType === 'DELETE'){
     for(const [rid, list] of commentsByRow){
