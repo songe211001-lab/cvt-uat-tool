@@ -1945,6 +1945,9 @@ body.in-artifact #qcGenOpenBtn{display:inline-flex !important;} /* 아티팩트:
   .pe-note{margin:0 0 12px;}
   .pe-err{min-height:18px;margin:0 0 8px;font-size:12.5px;color:var(--fatal-text);}
   .pe-actions{display:flex;justify-content:flex-end;gap:8px;}
+
+  /* 관리자 화면 '← 테스트 목록'(2026-11 15차) */
+  .admin-back{margin-left:10px;flex:none;white-space:nowrap;}
 </style>
 </head>
 <body class="ad-root">
@@ -1972,6 +1975,7 @@ body.in-artifact #qcGenOpenBtn{display:inline-flex !important;} /* 아티팩트:
   <header class="ad-topbar">
     <button class="ad-btn ad-btn--ghost ad-btn--icon ad-topbar__menu" id="gnbMenu" type="button" aria-label="메뉴 열기">☰</button>
     <h1 class="ad-topbar__title view-title" id="viewTitle"></h1>
+    <button type="button" class="ad-btn ad-btn--sm admin-back" id="adminBackBtn" hidden>← 테스트 목록</button>
     <!-- 화면마다 그 화면의 도구만: 분류 = 정렬·검색·내보내기·가져오기·새 프로젝트, 프로젝트 = 셀렉트·내보내기·가져오기·QC 생성 -->
     <div class="ad-topbar__tools">
       <select class="ad-select project-select tool-proj" id="projectSelect" aria-label="프로젝트 불러오기">
@@ -4743,13 +4747,22 @@ document.getElementById('bulkDeleteBtn').addEventListener('click', ()=>{
 
 document.getElementById('addRowBtn').addEventListener('click', async ()=>{
   const [tcId] = await allocateTcIds(['FO'], currentTcName());
+  // 테스터 탭에는 그 테스터의 TC만 보이므로, 탭이 선택돼 있으면 새 행을 그 테스터에게 지정한다(회원만).
+  // 지정할 수 없는 탭(회원 아님)이면 전부 보이게 바꿔 새 행이 숨지 않게 한다
+  const tab = tcFilterTester !== 'ALL' ? tcFilterTester : '';
+  const assignTo = tab && isMemberTester(tab) ? tab : '';
   tcData.push({
     tcId, screenType: 'FO', screen:'', category:'', subCategory:'', procedure:'',
-    precondition:'', testDetail:'', expected:'', constraintTag:'없음', integrationTag:'없음', tester: '',
+    precondition:'', testDetail:'', expected:'', constraintTag:'없음', integrationTag:'없음', tester: assignTo,
     testNote:'', result:'', status:'작성중'
   });
+  if(tab && !assignTo) tcFilterTester = 'ALL';
   if(canRenumberAfterCreate()) renumberTcIds();
-  renderTable();
+  const row = tcData[tcData.length - 1];
+  scheduleAutoSave();
+  expandedTcRows.clear(); expandedTcRows.add(row.tcId); // 새 행은 바로 상세를 열고 수정 모드로(첫 칸에 포커스)
+  startScnEdit(row.tcId);
+  showInfoToast(assignTo ? `${row.tcId} 행을 추가했어요(담당 ${assignTo}).` : `${row.tcId} 행을 추가했어요.`);
 });
 
 document.getElementById('tcCollapseAllBtn').addEventListener('click', ()=>{
@@ -6526,6 +6539,12 @@ gnbQcBtn.addEventListener('click', ()=>{
   setGnbQcOpen(gnbQcBtn.getAttribute('aria-expanded') !== 'true');
 });
 document.getElementById('gnbCatAddBtn').addEventListener('click', ()=>addProjectCategory());
+// 관리자 화면 → 마지막에 보던 프로젝트의 테스트 목록(없으면 분류 화면)
+document.getElementById('adminBackBtn').addEventListener('click', ()=>{
+  const h = loadedHistoryId ? historyList.find(x=>x._id === loadedHistoryId) : null;
+  if(h){ goRoute({ view: 'proj', cat: categoryOf(h), id: h._id }); if(typeof setDetailTab === 'function') setDetailTab('list'); }
+  else goRoute({ view: 'main' });
+});
 document.getElementById('projectSort').addEventListener('change', ()=>renderHistory());
 document.getElementById('projectSelect').addEventListener('change', e=>{
   if(e.target.value !== '') loadHistoryEntry(+e.target.value);
@@ -7535,6 +7554,7 @@ function applyRoute(r){
   document.getElementById('panel-gen').classList.toggle('active', r.view === 'proj');
   document.getElementById('panel-hist').classList.toggle('active', r.view === 'cat');
   document.getElementById('panel-admin').classList.toggle('active', r.view === 'admin');
+  { const back = document.getElementById('adminBackBtn'); if(back) back.hidden = r.view !== 'admin'; } // 관리자 화면에서만 '← 테스트 목록'
   document.querySelectorAll('[data-admin-page]').forEach(b=>b.setAttribute('aria-current', String(r.view === 'admin' && b.dataset.adminPage === r.page)));
   if(r.view === 'admin'){ renderAdmin(); renderViewTitle(); if(prevView !== r.view) window.scrollTo(0, 0); return; }
   if(r.view === 'proj' && r.id !== 'new' && r.id !== loadedHistoryId && !pendingSharedProject){
@@ -8046,7 +8066,7 @@ function renderAdmin(){
       <div class="card ad-card ad-panel admin-card"><div class="plan-head"><h3 class="plan-title">프로젝트 관리</h3><span class="legend">${localOnly ? '이 브라우저에만 저장돼요. 만든 뒤 "내보내기 > JSON"으로 받아 사이트로 옮길 수 있어요.' : '행을 누르면 이름·분류·멤버를 고칠 수 있어요. 멤버를 지정하면 멤버만 봐요.'}</span><button type="button" class="ad-btn ad-btn--sm proj-new-btn" id="projImportBtn" title="아티팩트에서 생성하고 내보낸 JSON 파일을 프로젝트로 가져와요">JSON 가져오기</button><button type="button" class="ad-btn ad-btn--primary ad-btn--sm" id="projNewBtn">+ 새 프로젝트</button></div>
       <div class="plan-table-wrap"><table class="plan-table admin-table pa-table"><thead><tr><th scope="col">프로젝트</th><th scope="col">분류</th>${localOnly ? '' : '<th scope="col">멤버</th>'}<th scope="col" class="num">TC</th><th scope="col">날짜</th><th scope="col"><span class="sr-only">관리</span></th></tr></thead><tbody>
       ${historyList.map(h=>`<tr class="pa-row" data-admin-proj="${escapeHtml(h._id)}" tabindex="0" title="눌러서 수정"><th scope="row" class="pa-name">${escapeHtml(pname(h))}</th><td>${escapeHtml(categoryOf(h))}</td>${localOnly ? '' : `<td>${memSum(h)}</td>`}<td class="num">${+h.count || 0}</td><td class="pa-date">${escapeHtml(h.date || '')}</td>
-        <td class="pa-act"><button type="button" class="ad-btn ad-btn--sm" data-proj-edit>수정</button><button type="button" class="ad-btn ad-btn--ghost ad-btn--sm proj-del" data-proj-del aria-label="${escapeHtml(pname(h))} 삭제">삭제</button></td></tr>`).join('')
+        <td class="pa-act"><button type="button" class="ad-btn ad-btn--sm ad-btn--primary" data-proj-open title="이 프로젝트의 테스트 목록으로">열기</button><button type="button" class="ad-btn ad-btn--sm" data-proj-edit>수정</button><button type="button" class="ad-btn ad-btn--ghost ad-btn--sm proj-del" data-proj-del aria-label="${escapeHtml(pname(h))} 삭제">삭제</button></td></tr>`).join('')
         || `<tr><td colspan="${localOnly ? 5 : 6}"><div class="ad-empty">프로젝트가 없어요. [+ 새 프로젝트]로 추가해 주세요.</div></td></tr>`}</tbody></table></div></div>`;
     document.getElementById('projNewBtn').addEventListener('click', ()=>openProjEdit(null));
     document.getElementById('projImportBtn').addEventListener('click', ()=>document.getElementById('jsonImportInput').click());
@@ -8066,7 +8086,8 @@ function renderAdmin(){
     catIn.addEventListener('input', ()=>{ catErr.textContent = ''; });
     box.querySelectorAll('[data-admin-proj]').forEach(tr=>{
       const project = tr.dataset.adminProj, entry = ()=>historyList.find(h=>h._id === project);
-      tr.addEventListener('click', e=>{ if(e.target.closest('[data-proj-del]')) return; const h = entry(); if(h) openProjEdit(h); });
+      tr.addEventListener('click', e=>{ if(e.target.closest('[data-proj-del], [data-proj-open]')) return; const h = entry(); if(h) openProjEdit(h); });
+      tr.querySelector('[data-proj-open]').addEventListener('click', ()=>{ const h = entry(); if(h) goRoute({ view: 'proj', cat: categoryOf(h), id: h._id }); });
       tr.addEventListener('keydown', e=>{ if(e.key === 'Enter' && e.target === tr){ e.preventDefault(); const h = entry(); if(h) openProjEdit(h); } });
       tr.querySelector('[data-proj-del]').addEventListener('click', ()=>adminDeleteProject(project));
     });
