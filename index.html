@@ -1948,6 +1948,21 @@ body.in-artifact #qcGenOpenBtn{display:inline-flex !important;} /* 아티팩트:
 
   /* 관리자 화면 '← 테스트 목록'(2026-11 15차) */
   .admin-back{margin-left:10px;flex:none;white-space:nowrap;}
+
+  /* TC 추가 미리보기(2026-11 16차) */
+  dialog.tc-add-dlg{width:min(760px, calc(100vw - 32px));max-height:calc(100vh - 32px);padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow-3);display:flex;flex-direction:column;}
+  dialog.tc-add-dlg:not([open]){display:none;}
+  dialog.tc-add-dlg::backdrop{background:rgba(0,0,0,.35);}
+  .ta-sum{margin:0 0 10px;}
+  .ta-wrap{flex:1 1 auto;min-height:0;max-height:min(56vh, 520px);overflow:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:14px;}
+  .ta-table{width:100%;min-width:0 !important;table-layout:auto;font-size:13.5px;}
+  .ta-table th, .ta-table td{padding:8px 10px;vertical-align:middle;text-align:left;}
+  .ta-table thead th{position:sticky;top:0;background:var(--grey-100);z-index:1;white-space:nowrap;}
+  .ta-table td:first-child, .ta-table th:first-child{width:32px;}
+  .ta-table tr.is-dup td{color:var(--muted);}
+  .ta-dup{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--grey-100);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;}
+  #tcAddBtn{white-space:nowrap;}
+  @media (max-width:640px){ .ta-table th:nth-child(2), .ta-table td:nth-child(2){display:none;} }
 </style>
 </head>
 <body class="ad-root">
@@ -2082,6 +2097,8 @@ body.in-artifact #qcGenOpenBtn{display:inline-flex !important;} /* 아티팩트:
             <button type="button" class="ad-btn ad-btn--sm" data-type="FO" aria-pressed="false">FO</button>
             <button type="button" class="ad-btn ad-btn--sm" data-type="BO" aria-pressed="false">BO</button>
           </div>
+          <button type="button" class="ad-btn ad-btn--sm" id="tcAddBtn" title="아티팩트에서 추가로 만든 TC(JSON)를 이 프로젝트에 덧붙여요"><span aria-hidden="true">+</span> TC 추가</button>
+          <input type="file" id="tcAddInput" accept=".json,application/json" hidden>
           <details class="export-menu tc-excel-menu" id="tcExcelMenu">
             <summary class="ad-btn ad-btn--sm" aria-label="엑셀 다운로드 범위 고르기"><span aria-hidden="true">↓</span> 엑셀 다운로드</summary>
             <div class="export-menu__list" role="menu">
@@ -7431,6 +7448,90 @@ document.getElementById('excelImportInput').addEventListener('change', e=>{
   if(file) handleExcelImportFile(file);
   e.target.value = '';
 });
+/* ---------- TC 추가: 아티팩트에서 추가로 만든 TC(JSON)를 지금 프로젝트 끝에 덧붙인다(2026-11) ----------
+   새 프로젝트로 여는 'JSON 가져오기'와 따로다. TC ID는 지금 프로젝트 기준으로 새로 매기고, 결과·회차 값은 비운다 */
+const TC_ADD_KEYS = ['screenType', 'category', 'subCategory', 'screen', 'precondition', 'procedure', 'testDetail', 'expected', 'constraintTag', 'integrationTag', 'priority'];
+// 같은 TC인지 보는 열쇠 (순수 함수): 대분류·중분류·제목·절차가 모두 같으면 같은 TC
+function tcDupKey(r){ return ['category', 'subCategory', 'screen', 'procedure'].map(k=>String((r && r[k]) || '').trim()).join('\u0001'); }
+// 들어올 TC마다 지금 프로젝트에 이미 있는지 (순수 함수)
+function markDupRows(incoming, existing){
+  const have = new Set((existing || []).map(tcDupKey));
+  return (incoming || []).map(row=>({ row, dup: have.has(tcDupKey(row)) }));
+}
+// 고른 것만 시나리오 칸만 남겨 새 행으로 (순수 함수): 결과·테스터별·회차 값·TC ID는 버린다
+function pickRowsToAppend(incoming, checked, tester){
+  return (incoming || []).filter((r, i)=>checked.has(i)).map(r=>{
+    const o = { tcId: '', screenType: r.screenType === 'BO' ? 'BO' : 'FO' };
+    TC_ADD_KEYS.forEach(k=>{ if(k !== 'screenType' && r[k] != null && r[k] !== '') o[k] = r[k]; });
+    if(!o.constraintTag) o.constraintTag = '없음';
+    if(!o.integrationTag) o.integrationTag = '없음';
+    return Object.assign(o, { tester: tester || '', testNote: '', result: '', status: '작성중' });
+  });
+}
+async function handleTcAddFile(file){
+  showGlobalError('');
+  let data;
+  try{ data = JSON.parse(await file.text()); }
+  catch(e){ showGlobalError(`파일을 읽지 못했어요(${e.message}). 아티팩트에서 "내보내기 > JSON"으로 받은 파일인지 확인해 주세요.`); return; }
+  const err = validateBackup(data);
+  if(err){ showGlobalError(err); return; }
+  if(!data.tcData.length){ showGlobalError('파일에 추가할 테스트 시나리오가 없어요.'); return; }
+  openTcAddPreview(data.tcData, file.name);
+}
+function openTcAddPreview(incoming, fileName){
+  const old = document.getElementById('tcAddDlg'); if(old) old.remove();
+  const marks = markDupRows(incoming, tcData);
+  const checked = new Set(marks.map((m, i)=>m.dup ? -1 : i).filter(i=>i > -1));
+  const dups = marks.filter(m=>m.dup).length;
+  const dlg = document.createElement('dialog');
+  dlg.id = 'tcAddDlg'; dlg.className = 'ad-modal tc-add-dlg'; dlg.setAttribute('aria-labelledby', 'tcAddTitle');
+  dlg.innerHTML = `<h3 class="pe-title" id="tcAddTitle">TC 추가</h3>
+    <p class="sub-txt ta-sum">${escapeHtml(fileName || '')} · ${incoming.length}건${dups ? ` · 이미 있는 TC ${dups}건은 빼 두었어요` : ''}</p>
+    <div class="ta-wrap"><table class="plan-table ta-table"><thead><tr><th scope="col"><input type="checkbox" class="ta-all" aria-label="모두 고르기"></th><th scope="col">파일 TC ID</th><th scope="col">대분류</th><th scope="col">중분류</th><th scope="col">제목</th><th scope="col"><span class="sr-only">상태</span></th></tr></thead>
+    <tbody>${marks.map((m, i)=>`<tr${m.dup ? ' class="is-dup"' : ''}><td><input type="checkbox" class="ta-cb" data-i="${i}"${checked.has(i) ? ' checked' : ''} aria-label="${escapeHtml(m.row.tcId || '')} 고르기"></td><td class="tc-mono">${escapeHtml(m.row.tcId || '')}</td><td>${escapeHtml(m.row.category || '')}</td><td>${escapeHtml(m.row.subCategory || '')}</td><td>${escapeHtml(m.row.screen || '')}</td><td>${m.dup ? '<span class="ta-dup">중복</span>' : ''}</td></tr>`).join('')}</tbody></table></div>
+    <div class="pe-actions"><button type="button" class="ad-btn" data-ta-cancel>취소</button><button type="button" class="ad-btn ad-btn--primary" data-ta-ok></button></div>`;
+  document.body.appendChild(dlg);
+  const ok = dlg.querySelector('[data-ta-ok]'), all = dlg.querySelector('.ta-all');
+  const sync = ()=>{ ok.textContent = `추가 ${checked.size}건`; ok.disabled = !checked.size; all.checked = checked.size === incoming.length; all.indeterminate = checked.size > 0 && checked.size < incoming.length; };
+  dlg.querySelectorAll('.ta-cb').forEach(cb=>cb.addEventListener('change', ()=>{ const i = +cb.dataset.i; if(cb.checked) checked.add(i); else checked.delete(i); sync(); }));
+  all.addEventListener('change', ()=>{ dlg.querySelectorAll('.ta-cb').forEach(cb=>{ cb.checked = all.checked; const i = +cb.dataset.i; if(all.checked) checked.add(i); else checked.delete(i); }); sync(); });
+  sync();
+  const close = ()=>{ try{ dlg.close(); }catch(e){ /* 이미 닫힘 */ } dlg.remove(); };
+  dlg.querySelector('[data-ta-cancel]').addEventListener('click', close);
+  dlg.addEventListener('cancel', e=>{ e.preventDefault(); close(); });
+  dlg.addEventListener('mousedown', e=>{ const r = dlg.getBoundingClientRect(); if(e.target === dlg && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) close(); });
+  ok.addEventListener('click', async ()=>{ if(!checked.size) return; close(); await appendTcRows(incoming, checked); });
+  try{ dlg.showModal(); }catch(e){ dlg.setAttribute('open', ''); }
+  ok.focus();
+}
+async function appendTcRows(incoming, checked){
+  // 담당은 행 추가와 같은 규칙: 테스터 탭이 선택돼 있으면 그 테스터(회원만), 아니면 비운다
+  const tab = tcFilterTester !== 'ALL' ? tcFilterTester : '';
+  const assignTo = tab && isMemberTester(tab) ? tab : '';
+  const rows = pickRowsToAppend(incoming, checked, assignTo);
+  if(!rows.length) return;
+  const ids = await allocateTcIds(rows.map(r=>r.screenType), currentTcName());
+  rows.forEach((r, i)=>{ r.tcId = ids[i]; });
+  tcData.push(...rows);
+  if(tab && !assignTo) tcFilterTester = 'ALL';
+  if(canRenumberAfterCreate()) renumberTcIds();
+  scheduleAutoSave();
+  renderTable();
+  renderDistribution();
+  showUndoToast(`${rows.length}건을 추가했어요${assignTo ? `(담당 ${assignTo})` : ''}.`, ()=>{
+    tcData = tcData.filter(r=>!rows.includes(r));
+    if(canRenumberAfterCreate()) renumberTcIds();
+    scheduleAutoSave();
+    renderTable();
+    renderDistribution();
+  });
+}
+document.getElementById('tcAddBtn').addEventListener('click', ()=>{ if(!projectReadOnly()) document.getElementById('tcAddInput').click(); });
+document.getElementById('tcAddInput').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if(file) handleTcAddFile(file);
+  e.target.value = '';
+});
 document.getElementById('jsonImportBtn').addEventListener('click', ()=>document.getElementById('jsonImportInput').click());
 document.getElementById('jsonImportInput').addEventListener('change', e=>{
   const file = e.target.files[0];
@@ -7918,6 +8019,7 @@ function renderAuthUi(){
 function applyReadOnly(){
   const ro = currentRoute.view === 'proj' && projectReadOnly();
   document.body.classList.toggle('is-readonly', ro);
+  { const b = document.getElementById('tcAddBtn'); if(b) b.hidden = ro; } // 보기 권한이면 'TC 추가'를 숨긴다
   const b = document.getElementById('readonlyBanner');
   if(b) b.hidden = !ro;
 }
