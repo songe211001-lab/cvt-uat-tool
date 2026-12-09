@@ -2096,6 +2096,9 @@ body.in-artifact #qcGenOpenBtn{display:inline-flex !important;} /* 아티팩트:
   .gb-block{row-gap:8px;}
   .stage-card .stage-purpose{margin-top:8px;}
   @media (max-width:760px){ .tc-pop-cols > .tc-pop-r{margin-top:12px;} }
+  /* 21st: 계정 삭제 */
+  #appDialogBody{white-space:pre-line;}
+  .admin-table .acc-del{white-space:nowrap;}
 </style>
 </head>
 <body class="ad-root">
@@ -8307,7 +8310,29 @@ async function adminDeleteProject(id){
     renderAdmin();
   });
 }
-const profileName = uid=>{ const p = authState && authState.profiles.find(x=>x.user_id === uid); return p ? (p.name || p.email) : '(알 수 없음)'; };
+const profileName = uid=>{ if(!uid) return '(삭제된 계정)'; const p = authState && authState.profiles.find(x=>x.user_id === uid); return p ? (p.name || p.email) : '(알 수 없음)'; };
+// 계정 삭제 가능 여부 (순수 함수): 내 계정·마지막 활성 관리자는 안 된다. 안 되면 이유, 되면 ''
+function accountDeleteBlock(p, myId, profiles){
+  if(!p) return '없는 계정이에요';
+  if(p.user_id === myId) return '내 계정은 삭제할 수 없어요';
+  if(p.role === 'admin' && p.active && !(profiles || []).some(x=>x.user_id !== p.user_id && x.role === 'admin' && x.active)) return '마지막 관리자는 삭제할 수 없어요';
+  return '';
+}
+async function adminDeleteAccount(uid){
+  const p = (authState.profiles || []).find(x=>x.user_id === uid), why = accountDeleteBlock(p, authState.userId, authState.profiles);
+  if(why) return showInfoToast(why);
+  const who = p.name || p.email, nProj = authState.members.filter(m=>m.user_id === uid).length;
+  const typed = await openDialog({ title: '계정 삭제', body: `'${who}' 계정을 삭제할까요? 되돌릴 수 없어요.\n· 로그인할 수 없고, 프로젝트 멤버 ${nProj}곳에서 빠져요.\n· 남긴 댓글은 '(삭제된 계정)'으로 남아요.\n잠시 막기만 하려면 삭제 대신 '활성'을 끄세요.\n확인하려면 아래에 삭제라고 입력해 주세요.`, input: '', okLabel: '삭제', maxLength: 10 });
+  if(typed === null) return;
+  if(String(typed).trim() !== '삭제') return showInfoToast("'삭제'라고 입력해야 지워져요. 지우지 않았어요.");
+  const { error } = await sb.rpc('cvt_admin_delete_user', { p_uid: uid });
+  if(error) return showGlobalError(/cvt_admin_delete_user|function|schema cache/i.test(error.message || '') ? '계정 삭제는 서버 설정(supabase_account_delete.sql)이 필요해요. 관리자에게 실행을 요청해 주세요.' : `계정을 삭제하지 못했어요(${error.message}).`);
+  showGlobalError('');
+  showInfoToast(`'${who}' 계정을 삭제했어요.`);
+  try{ await loadAuthMaps(); }catch(e){ /* 다음 변경 때 다시 받는다 */ }
+  renderAuthUi();
+  renderAdmin();
+}
 async function adminWrite(promise, okMsg){
   const { error } = await promise;
   if(error){ showGlobalError(`저장하지 못했어요(${error.message}).`); }
@@ -8446,14 +8471,15 @@ function renderAdmin(){
     <button type="button" class="ad-btn ad-btn--sm" id="mailCfgSave">저장</button></div>`;
   const rows = (authState.profiles || []).slice().sort((a, b)=>(b.role === 'admin') - (a.role === 'admin') || String(a.name || a.email).localeCompare(String(b.name || b.email), 'ko'));
   box.innerHTML = mailHtml + `<div class="card ad-card ad-panel admin-card"><div class="plan-head"><h3 class="plan-title">계정 관리</h3><span class="legend">회사 메일로 가입하면 바로 들어올 수 있어요. 프로젝트는 '프로젝트 관리'에서 멤버로 지정해요.</span></div>
-    <div class="plan-table-wrap"><table class="plan-table admin-table"><thead><tr><th scope="col">이름</th><th scope="col">메일</th><th scope="col">역할</th><th scope="col">상태</th><th scope="col">프로젝트</th><th scope="col">가입일</th></tr></thead><tbody>
+    <div class="plan-table-wrap"><table class="plan-table admin-table"><thead><tr><th scope="col">이름</th><th scope="col">메일</th><th scope="col">역할</th><th scope="col">상태</th><th scope="col">프로젝트</th><th scope="col">가입일</th><th scope="col">관리</th></tr></thead><tbody>
     ${rows.map(p=>`<tr data-acc="${escapeHtml(p.user_id)}"><th scope="row">${escapeHtml(p.name || '(이름 없음)')}${p.user_id === authState.userId ? ' <span class="ad-badge ad-badge--neutral">나</span>' : ''}</th><td>${escapeHtml(p.email)}</td>
       <td><select class="ad-select acc-role" aria-label="${escapeHtml(p.name || p.email)} 역할"><option value="member"${p.role !== 'admin' ? ' selected' : ''}>멤버</option><option value="admin"${p.role === 'admin' ? ' selected' : ''}>관리자</option></select></td>
       <td><label class="acc-active"><input type="checkbox" class="acc-active-input"${p.active ? ' checked' : ''}> ${p.active ? '활성' : '비활성'}</label></td>
-      <td>${authState.members.filter(m=>m.user_id === p.user_id).length}개</td><td>${escapeHtml(String(p.created_at || '').slice(0, 10))}</td></tr>`).join('')}</tbody></table></div></div>`;
+      <td>${authState.members.filter(m=>m.user_id === p.user_id).length}개</td><td>${escapeHtml(String(p.created_at || '').slice(0, 10))}</td><td>${(why=>`<button type="button" class="ad-btn ad-btn--sm ad-btn--danger acc-del"${why ? ` disabled title="${escapeHtml(why)}"` : ''} aria-label="${escapeHtml(p.name || p.email)} 계정 삭제">삭제</button>`)(accountDeleteBlock(p, authState.userId, authState.profiles))}</td></tr>`).join('')}</tbody></table></div></div>`;
   box.querySelectorAll('[data-acc]').forEach(tr=>{
     const uid = tr.dataset.acc;
     tr.querySelector('.acc-role').addEventListener('change', e=>adminWrite(sb.from('cvt_profiles').update({ role: e.target.value }).eq('user_id', uid), '역할을 바꿨어요.'));
+    tr.querySelector('.acc-del').addEventListener('click', ()=>adminDeleteAccount(uid));
     tr.querySelector('.acc-active-input').addEventListener('change', e=>adminWrite(sb.from('cvt_profiles').update({ active: e.target.checked }).eq('user_id', uid), e.target.checked ? '활성화했어요.' : '비활성화했어요.'));
   });
   const saveBtn = document.getElementById('mailCfgSave');
