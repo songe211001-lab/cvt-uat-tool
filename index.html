@@ -2099,6 +2099,11 @@ body.in-artifact #qcGenOpenBtn{display:inline-flex !important;} /* 아티팩트:
   /* 21st: 계정 삭제 */
   #appDialogBody{white-space:pre-line;}
   .admin-table .acc-del{white-space:nowrap;}
+  /* 22nd: 로그인 상태 유지 · Caps Lock 표시 */
+  .gate-check{display:flex;align-items:center;gap:8px;margin:4px 0 0;font-size:var(--fs-sub);color:var(--ink-soft);cursor:pointer;}
+  .gate-check input{width:16px;height:16px;margin:0;}
+  .gate-check-sub{color:var(--muted);font-size:var(--fs-cap);}
+  .gate-caps{margin:-2px 0 4px;font-size:var(--fs-cap);font-weight:700;color:#8a4307;}
 </style>
 </head>
 <body class="ad-root">
@@ -8070,6 +8075,28 @@ function gateCard(html){
 }
 const gateTabs = t=>`<div class="gate-tabs" role="tablist" aria-label="로그인 또는 회원가입"><button type="button" role="tab" data-gt="login" aria-selected="${t === 'login'}">로그인</button><button type="button" role="tab" data-gt="signup" aria-selected="${t === 'signup'}">회원가입</button></div>`;
 function bindGateTabs(){ authGate.querySelectorAll('[data-gt]').forEach(b=>b.addEventListener('click', ()=>b.dataset.gt === 'login' ? gateLogin() : gateSignup())); }
+const AUTO_LOGIN_KEY = 'cvt_auto_login'; // '0'이면 로그인 상태를 이 창(세션)에만 둔다
+const autoLoginOn = ()=>{ try{ return localStorage.getItem(AUTO_LOGIN_KEY) !== '0'; }catch(e){ return true; } };
+function setAutoLogin(on){ try{ if(on) localStorage.removeItem(AUTO_LOGIN_KEY); else localStorage.setItem(AUTO_LOGIN_KEY, '0'); }catch(e){ /* 기본(유지)으로 동작 */ } }
+// Supabase 로그인 저장소: 유지면 localStorage, 아니면 sessionStorage. 지울 때는 양쪽 모두
+const authStorage = {
+  getItem: k=>{ try{ return (autoLoginOn() ? localStorage : sessionStorage).getItem(k); }catch(e){ return null; } },
+  setItem: (k, v)=>{ try{ if(autoLoginOn()){ localStorage.setItem(k, v); sessionStorage.removeItem(k); } else { sessionStorage.setItem(k, v); localStorage.removeItem(k); } }catch(e){ /* 이번 화면에서만 */ } },
+  removeItem: k=>{ try{ localStorage.removeItem(k); }catch(e){ /* ignore */ } try{ sessionStorage.removeItem(k); }catch(e){ /* ignore */ } }
+};
+// Caps Lock 표시: 비밀번호 칸에서 키를 누를 때마다 확인해 칸 아래에 알린다
+function bindCapsLock(root){
+  root.querySelectorAll('input[type="password"]').forEach(inp=>{
+    const tip = document.createElement('p');
+    tip.className = 'gate-caps'; tip.setAttribute('role', 'status'); tip.hidden = true;
+    tip.textContent = '⇪ Caps Lock이 켜져 있어요';
+    inp.insertAdjacentElement('afterend', tip);
+    const check = e=>{ if(e && typeof e.getModifierState === 'function'){ const on = e.getModifierState('CapsLock'); tip.hidden = !on; inp.setAttribute('aria-describedby', on ? (inp.id + 'Caps') : ''); } };
+    tip.id = inp.id + 'Caps';
+    ['keydown', 'keyup', 'mousedown'].forEach(t=>inp.addEventListener(t, check));
+    inp.addEventListener('blur', ()=>{ tip.hidden = true; });
+  });
+}
 const savedLoginEmail = ()=>{ try{ return localStorage.getItem('cvt_login_email') || ''; }catch(e){ return ''; } };
 const gateErr = msg=>{ const el = $gate('#gErr'); if(el) el.textContent = msg; };
 async function gateSubmit(btn, fn){ btn.disabled = true; try{ await fn(); }finally{ if(btn.isConnected) btn.disabled = false; } }
@@ -8077,16 +8104,19 @@ function gateLogin(msg = ''){
   gateCard(`${gateTabs('login')}<form class="gate-form" id="gateForm" novalidate>
     <label for="gEmail">회사 메일</label><input id="gEmail" type="email" autocomplete="username" placeholder="name@${STAFF_DOMAINS[0]}" value="${escapeHtml(savedLoginEmail())}">
     <label for="gPw">비밀번호</label><input id="gPw" type="password" autocomplete="current-password">
+    <label class="gate-check"><input type="checkbox" id="gKeep"${autoLoginOn() ? ' checked' : ''}> 로그인 상태 유지 <span class="gate-check-sub">(공용 PC에서는 꺼 주세요)</span></label>
     <button class="ad-btn ad-btn--primary" type="submit" id="gGo">로그인</button>
     <p class="gate-err" id="gErr" role="alert">${escapeHtml(msg)}</p></form>
     <div class="gate-links"><button type="button" class="ad-btn ad-btn--ghost ad-btn--sm" id="gForgot">비밀번호 찾기</button></div>`);
   bindGateTabs();
+  bindCapsLock(authGate);
   $gate('#gForgot').addEventListener('click', ()=>gateForgot($gate('#gEmail').value.trim()));
   $gate('#gateForm').addEventListener('submit', e=>{
     e.preventDefault();
     const email = $gate('#gEmail').value.trim().toLowerCase(), password = $gate('#gPw').value;
     if(!isStaffEmail(email)) return gateErr(`${STAFF_DOMAIN_TEXT} 메일만 쓸 수 있어요.`);
     if(!password) return gateErr('비밀번호를 넣어 주세요.');
+    setAutoLogin($gate('#gKeep').checked); // 로그인하기 전에 정해야 세션이 그 저장소에 들어간다
     gateSubmit($gate('#gGo'), async ()=>{
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if(error){ if(/email not confirmed/i.test(error.message || '')) return gateVerify(email, 'signup', authErrMsg(error)); return gateErr(authErrMsg(error)); }
@@ -8105,6 +8135,7 @@ function gateSignup(){
     <button class="ad-btn ad-btn--primary" type="submit" id="gGo">회원가입</button>
     <p class="gate-err" id="gErr" role="alert"></p></form>`);
   bindGateTabs();
+  bindCapsLock(authGate);
   $gate('#gateForm').addEventListener('submit', e=>{
     e.preventDefault();
     const name = $gate('#gName').value.trim(), email = $gate('#gEmail').value.trim().toLowerCase(), password = $gate('#gPw').value;
@@ -8133,6 +8164,7 @@ function gateVerify(email, type, msg = ''){
       <p class="gate-err" id="gErr" role="alert">${escapeHtml(msg)}</p></form>
     <div class="gate-links"><button type="button" class="ad-btn ad-btn--ghost ad-btn--sm" id="gResend">코드 다시 받기</button><button type="button" class="ad-btn ad-btn--ghost ad-btn--sm" id="gBack">로그인으로</button></div>`);
   $gate('#gBack').addEventListener('click', ()=>gateLogin());
+  bindCapsLock(authGate);
   $gate('#gResend').addEventListener('click', async ()=>{
     const { error } = rec ? await sb.auth.resetPasswordForEmail(email) : await sb.auth.resend({ type: 'signup', email });
     gateErr(error ? authErrMsg(error) : '코드를 다시 보냈어요. 메일함을 확인해 주세요.');
@@ -9085,7 +9117,7 @@ tcListEl.addEventListener('click', async e=>{
     loadSyncQueue();
     // 로그인(회사 메일): 세션은 이 브라우저에 두고 자동으로 늘린다. 메일 코드 방식이라 URL 토큰 감지는 쓰지 않는다
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: authStorage } // 로그인 상태 유지를 끄면 이 창에만(authStorage)
     });
     await initAuth(); // 로그인할 때까지 기다린다(그 전에는 로그인 화면만)
     subscribeRealtime(); // 먼저 구독해 두고, 전체를 받는 동안 온 이벤트는 모아 두었다가 적용한다
